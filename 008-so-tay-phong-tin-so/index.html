@@ -3391,7 +3391,7 @@ function assetName(a){if(!a)return'(đã xoá)';return a.name||CAT[a.cat]?.s||'T
 function assetWhere(a){return a.seat?seatLabel(a.seat==='GV'?'GV':+a.seat):(a.loc||'Dùng chung')}
 function addEvent(aid,type,date,note){put('events',{aid,type,date:date||isoDate(),at:Date.now(),note:note||''})}
 function classList(){return live('classes').sort((a,b)=>coll.compare(a.name,b.name))}
-function className(id){const c=get('classes',id);return c?c.name:(id||'')}
+function className(id){if(!id)return '';const c=get('classes',id);if(c&&c.name)return c.name;const rec=S&&S.classes&&S.classes[id];return(rec&&rec.name)||''}
 const gradeOf=n=>{const m=String(n).match(/^\s*(\d)/);return m?+m[1]:0};
 /* Điền TKB mặc định chỉ khi thầy chưa từng sửa (tt.mt === 0). Không ghi đè dữ liệu đã có. */
 function classIdByName(name){const f=normClassName(name);const c=classList().find(x=>normClassName(x.name)===f);return c?c.id:''}
@@ -3401,7 +3401,21 @@ function builtinClassId(name){return 'cbu'+normClassName(name).replace(/[^a-z0-9
 const CLASS_SIZE_DS={"3/1":35,"3/2":36,"3/3":33,"3/4":36,"3/5":33,"3/6":35,"3/7":33,"4/1":33,"4/2":36,"4/3":35,"4/4":34,"4/5":33,"4/6":33,"4/7":33,"4/8":33,"5/1":35,"5/2":30,"5/3":34,"5/4":33,"5/5":33,"5/6":32};
 function ensureBuiltinClass(name){const exId=classIdByName(name);if(exId)return exId;const id=builtinClassId(name);const cur=S.classes[id];if(cur&&!cur.del)return id;const size=CLASS_SIZE_DS[normClassName(name)]||'';put('classes',{id,name,grade:gradeOf(name),size});return id}
 let _tkbFillToast=false;
-function ensureFullTimetable(){if(!S||!S.tt)return 0;if(S.tt.skipBuiltinFill)return 0;if(typeof defaultTkbByName!=='function')return 0;
+function resolveLiveClassId(cid,hintNames,createName){if(cid&&get('classes',cid))return cid;const hints=[];
+ for(const h of hintNames||[]){if(h&&!hints.some(x=>normClassName(x)===normClassName(h)))hints.push(h)}
+ for(const h of hints){const id=classIdByName(h);if(id)return id}
+ if(createName)return ensureBuiltinClass(createName);
+ return ''}
+/* Sửa ô/nhật ký trỏ tới lớp đã mất (đồng bộ, xoá, nhân bản). Không ghi đè ô còn lớp thật. Mã lớp tạo lại là cbu…, hai máy gặp nhau cùng một id. */
+function repairDanglingClassRefs(){if(!S)return 0;let n=0,slotsChanged=false;const def=(typeof defaultTkbByName==='function')?defaultTkbByName():{};const slots=(S.tt&&S.tt.slots)||{};
+ for(const k of Object.keys(slots)){const cid=slots[k];if(!cid||get('classes',cid))continue;const tomb=S.classes&&S.classes[cid];const defName=def[k]||'';
+  const next=resolveLiveClassId(cid,[tomb&&tomb.name,defName],defName);if(next&&next!==cid){slots[k]=next;slotsChanged=true;n++}}
+ if(slotsChanged){S.tt.slots=slots;S.tt.mt=now();save()}
+ for(const l of live('logs')){if(!l||!l.cls||get('classes',l.cls))continue;const tomb=S.classes&&S.classes[l.cls];let defName='';
+  if(l.date&&l.buoi&&l.tiet!=null&&typeof tkbSlotKey==='function')defName=def[tkbSlotKey(dow(l.date),l.buoi,+l.tiet)]||'';
+  const next=resolveLiveClassId(l.cls,[tomb&&tomb.name,defName],defName);if(next&&next!==l.cls){l.cls=next;put('logs',l);n++}}
+ return n}
+function ensureFullTimetable(){if(!S||!S.tt)return 0;repairDanglingClassRefs();if(S.tt.skipBuiltinFill)return 0;if(typeof defaultTkbByName!=='function')return 0;
  const setup=!!(S.settings&&S.settings.setup),hasData=live('classes').length>0||Object.keys(S.tt.slots||{}).length>0||live('logs').length>0;
  if(!setup&&!hasData)return 0;
  const def=defaultTkbByName();const slots=S.tt.slots||(S.tt.slots={});
@@ -3905,7 +3919,7 @@ function settingsAfter(){$$('[data-set]').forEach(i=>i.onchange=()=>{setSetting(
    d.classes.filter(c=>c&&c.name&&(!c.year||c.year===y)&&!c.del).forEach(c=>{const size=(c.students||[]).filter(s=>s.status!=='left'&&!s.del).length;const ex=classList().find(x=>fold(x.name)===fold(c.name));if(ex){if(size){ex.size=size;put('classes',ex)}}else{addClass(c.name,size);n++}});toast(`Đã lấy ${n} lớp mới, cập nhật sĩ số (năm học ${y})`,'users');renderView(true)}catch(e){toast('Không đọc được tệp của Ngôi Sao Lớp Em','alert','#ff6b8b')}};
  const ri=$('#restoreIn');if(ri)ri.onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){}if(!validData(d)){toast('Tệp sao lưu không hợp lệ','alert','#ff6b8b');return}
   if(!await confirmBox('Khôi phục dữ liệu?','Toàn bộ dữ liệu hiện tại trên máy này sẽ được thay bằng tệp sao lưu xuất lúc '+new Date(d.exported).toLocaleString('vi-VN')+'.','Khôi phục'))return;
-  const b=blank();S={...b,settings:{...b.settings,...d.settings},tt:d.tt||b.tt,...Object.fromEntries(COLS.map(c=>[c,d[c]||{}]))};migrateRoom();S.settings.mt=now();S.tt.mt=now();await flush();cloudTouch();toast('Đã khôi phục dữ liệu','check');renderApp()}}
+  const b=blank();S={...b,settings:{...b.settings,...d.settings},tt:d.tt||b.tt,...Object.fromEntries(COLS.map(c=>[c,d[c]||{}]))};migrateRoom();repairDanglingClassRefs();S.settings.mt=now();S.tt.mt=now();await flush();cloudTouch();toast('Đã khôi phục dữ liệu','check');renderApp()}}
 async function wipe(){if(!await confirmBox('Xoá toàn bộ dữ liệu?','Mọi tiết dạy, thiết bị, sự cố trên máy này sẽ mất. Không thể hoàn tác.','Xoá hết'))return;const keep=S.settings.teacher;S=blank();S.settings.teacher=keep;await flush();toast('Đã xoá dữ liệu','trash');show('welcome');renderWelcome()}
 function backup(){download(`SaoLuu-SoTayPhongTinSo-${isoDate()}.json`,JSON.stringify(exportData('backup')),'application/json');S.settings.lastBackup=Date.now();save();toast('Đã tải tệp sao lưu','down');if(U.view==='settings')renderView(true)}
 function guide(){modal('Hướng dẫn nhanh',`<ol class="steps"><li><b>Thiết lập phòng máy</b> một lần: số máy (mặc định 40 máy học sinh và 1 máy giáo viên), các bộ phận mỗi máy, thiết bị dùng chung. App tự tạo sổ kiểm kê.</li><li><b>Ghi tiết dạy</b> mỗi khi vào lớp: chọn lớp, bài dạy (có sẵn danh sách bài Tin học 3, 4, 5), số học sinh, tình trạng máy. Máy nào lỗi thì chạm vào máy đó trên sơ đồ. Ký một chạm bằng chữ ký đã lưu.</li><li><b>Sơ đồ phòng máy</b> cho biết ngay máy nào tốt, lỗi nhẹ, hỏng, đang sửa. Bấm vào một máy để xem từng bộ phận và lịch sử.</li><li><b>Kiểm kê tài sản</b>: nút <b>+</b> để ghi thiết bị mới nhận (ngày nhận, ngày ghi sổ tự lưu). Thiết bị hỏng có thể gửi sửa, sửa xong, thay mới hoặc thanh lý, lịch sử đều được giữ.</li><li><b>Báo cáo</b>: in sổ nhật ký đúng mẫu sổ giấy, biên bản kiểm kê, sổ theo dõi sửa chữa, hoặc xuất Excel.</li><li><b>Đồng bộ</b>: ở phòng Tin không có mạng thì xuất tệp ra USB, về nhà nhập vào bản trực tuyến để gộp. Khi có mạng, kết nối Google Drive để tự đồng bộ. Nhớ tải tệp sao lưu định kì.</li></ol>`,`<button class="btn pri" data-a="closeModal">Đã hiểu</button>`)}
