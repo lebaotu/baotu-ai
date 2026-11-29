@@ -429,6 +429,7 @@ body.theme-dark .seat{background:linear-gradient(165deg,rgba(150,165,255,.1),rgb
 .steps li b{color:var(--tx)}
 code.k{font-size:.8rem;word-break:break-all;background:color-mix(in srgb,var(--tx) 8%,transparent);padding:.2rem .4rem;border-radius:.3rem;color:var(--tx)}
 #printArea{display:none}
+.print-hint{margin:.45rem 0 0;max-width:48rem}
 body.reduce *,body.reduce *:before,body.reduce *:after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 /* responsive */
@@ -463,8 +464,7 @@ body.reduce *,body.reduce *:before,body.reduce *:after{animation:none!important;
 .floor.arranging .seat.lifting{cursor:grabbing;z-index:2}
 .floor.arranging .seat.dragging{opacity:.85;transform:scale(1.06);box-shadow:0 1rem 2rem -0.6rem rgba(30,40,80,.4)}
 .seat.arrsel{border-color:var(--vio);box-shadow:0 0 0 3px color-mix(in srgb,var(--vio) 45%,transparent),0 .6rem 1.4rem -0.6rem var(--vio)}
-#printArea .ph-sch{display:inline-block;border-bottom:1px solid #000;padding:0 2mm 0.4mm;margin-top:1mm}
-#printArea .ph b{letter-spacing:.02em}
+#printArea .ph-ul{display:inline-block;border-bottom:1px solid #000;padding:0 0 .4mm;line-height:1.35}
 
 
 
@@ -612,20 +612,27 @@ body.theme-light .floor{background:#d4dbe8;border:1px solid rgba(28,42,80,.16);b
 .door>span{text-align:center;max-width:6.2rem;line-height:1.2}
 
 @media print{
- @page{margin:0}
+ @page{size:A4 landscape;margin:0}
  html,body{margin:0;padding:0;background:#fff}
  body{overflow:visible;background:#fff}
  body>*:not(#printArea){display:none!important}
- #printArea{display:block;color:#000;font:11pt/1.35 "Times New Roman",Times,serif}
+ #printArea{display:block;color:#000;font:11pt/1.35 "Times New Roman","Nimbus Roman",Times,serif}
  #printArea table.print-frame{width:100%;border-collapse:collapse;border:none}
  #printArea table.print-frame>thead{display:table-header-group}
  #printArea table.print-frame>tfoot{display:table-footer-group}
- #printArea table.print-frame>thead>tr>td,#printArea table.print-frame>tfoot>tr>td{border:none;padding:0;height:14mm;background:transparent}
- #printArea table.print-frame>tbody>tr>td.print-body{border:none;padding:0 12mm;vertical-align:top;background:transparent}
+ #printArea table.print-frame>thead>tr>td,#printArea table.print-frame>tfoot>tr>td{border:none;padding:0;height:15mm;background:transparent}
+ #printArea table.print-frame>tbody>tr>td.print-body{border:none;padding:0 15mm 0 20mm;vertical-align:top;background:transparent}
  #printArea h1{font-size:15pt;text-align:center;margin:3mm 0 1mm;text-transform:uppercase}
  #printArea h2{font-size:12pt;text-align:center;margin:0 0 4mm;font-weight:normal;font-style:italic}
- #printArea .ph{display:flex;justify-content:space-between;align-items:flex-start;font-size:10.5pt;margin-bottom:3mm}
- #printArea .ph div{text-align:center}
+ #printArea .ph{display:flex;align-items:flex-start;font:13pt/1.35 "Times New Roman","Nimbus Roman",Times,serif;margin:0 0 4mm;letter-spacing:0}
+ #printArea .ph-l,#printArea .ph-r{text-align:center}
+ #printArea .ph-l{width:40%;flex:0 0 40%}
+ #printArea .ph-r{width:60%;flex:0 0 60%}
+ #printArea .ph-unit{font-weight:normal;text-transform:uppercase}
+ #printArea .ph-sch1,#printArea .ph-sch2{font-weight:bold;text-transform:uppercase}
+ #printArea .ph-nation{font-weight:bold;text-transform:uppercase}
+ #printArea .ph-motto{font-weight:bold}
+ #printArea .ph-ul{display:inline-block;border-bottom:1px solid #000;padding:0 0 .4mm;line-height:1.35}
  #printArea .print-body table{width:100%;border-collapse:collapse;font-size:10.5pt}
  #printArea .print-body thead{display:table-header-group}
  #printArea .print-body tfoot{display:table-footer-group}
@@ -3678,10 +3685,12 @@ const mLabel=m=>'Tháng '+(+m.slice(5))+'/'+m.slice(0,4);
 function filteredLogs(){const q=fold(U.q);return logsSorted().filter(l=>(!U.logMonth||l.date.startsWith(U.logMonth))&&(!U.logCls||l.cls===U.logCls)&&(!q||fold(className(l.cls)+' '+l.lesson+' '+logCond(l)+' '+l.note).includes(q)))}
 function viewJournal(){const ls=filteredLogs();const unsigned=ls.filter(l=>!sigOf(l)).length;
  const groups={};ls.forEach(l=>{const tw=teachingWeek(l.date);const key=tw?(tw.holiday?'H:'+tw.start:'W:'+pad(tw.w)):'X:'+weekStart(l.date);(groups[key]=groups[key]||{tw,logs:[]}).logs.push(l)});const wks=Object.keys(groups).sort((a,b)=>{const da=(groups[a].tw&&groups[a].tw.start)||groups[a].logs[0].date,db=(groups[b].tw&&groups[b].tw.start)||groups[b].logs[0].date;return db.localeCompare(da)});
- const head=`<div class="row"><select class="sel" style="width:auto" data-ch="logMonth"><option value="all" ${!U.logMonth?'selected':''}>Tất cả các tháng</option>${monthsWithLogs().map(m=>`<option value="${m}" ${U.logMonth===m?'selected':''}>${mLabel(m)}</option>`).join('')}</select><select class="sel" style="width:auto" data-ch="logCls"><option value="">Tất cả các lớp</option>${classList().map(c=>`<option value="${c.id}" ${U.logCls===c.id?'selected':''}>Lớp ${esc(c.name)}</option>`).join('')}</select><span class="hint">${ls.length} tiết${unsigned?' · '+unsigned+' tiết chưa ký':''}</span><span class="sp"></span>${unsigned?`<button class="btn gl sm" data-a="signAll">${IC.pen}Ký tất cả</button>`:''}${signUndoPending()?`<button class="btn gl sm" data-a="undoSignAll">${IC.hist}Hoàn tác${signUndoLabel()}</button>`:''}<button class="btn gl sm" data-a="printLogs">${IC.print}In sổ</button><button class="btn gl sm" data-a="xlsLogs">${IC.xls}Excel</button><button class="btn pri sm" data-a="newLog">${IC.plus}Ghi tiết dạy</button></div>`;
+ const head=`<div class="row"><select class="sel" style="width:auto" data-ch="logMonth"><option value="all" ${!U.logMonth?'selected':''}>Tất cả các tháng</option>${monthsWithLogs().map(m=>`<option value="${m}" ${U.logMonth===m?'selected':''}>${mLabel(m)}</option>`).join('')}</select><select class="sel" style="width:auto" data-ch="logCls"><option value="">Tất cả các lớp</option>${classList().map(c=>`<option value="${c.id}" ${U.logCls===c.id?'selected':''}>Lớp ${esc(c.name)}</option>`).join('')}</select><span class="hint">${ls.length} tiết${unsigned?' · '+unsigned+' tiết chưa ký':''}</span><span class="sp"></span>${unsigned?`<button class="btn gl sm" data-a="signAll">${IC.pen}Ký tất cả</button>`:''}${signUndoPending()?`<button class="btn gl sm" data-a="undoSignAll">${IC.hist}Hoàn tác${signUndoLabel()}</button>`:''}<button class="btn gl sm" data-a="printLogs">${IC.print}In sổ</button><button class="btn gl sm" data-a="xlsLogs">${IC.xls}Excel</button><button class="btn pri sm" data-a="newLog">${IC.plus}Ghi tiết dạy</button></div><p class="hint print-hint">Nếu vẫn thấy dòng ngày giờ/đường link, bỏ chọn "Đầu trang và chân trang" trong hộp thoại In.</p>`;
  if(!ls.length)return head+`<div class="card">${emptyHTML('book','Chưa có tiết nào trong sổ','Bấm "Ghi tiết dạy" mỗi khi vào lớp. Chỉ mất khoảng 15 giây: chọn lớp, bài dạy, tình trạng máy rồi ký.',`<button class="btn pri lg" data-a="newLog" style="margin-top:1rem">${IC.plus}Ghi tiết đầu tiên</button>`)}</div>`;
  return head+wks.map(k=>{const g=groups[k],it=g.logs.slice().reverse(),lab=g.tw?weekLabel(g.tw):('Tuần '+vnShort(weekStart(it[0].date))+'–'+vnShort(addDays(weekStart(it[0].date),6)));return `<div class="wk"><div class="wk-h"><b>${esc(lab)}</b><small>${it.length} tiết</small></div>${it.map(l=>{const sg=sigOf(l),bad=l.ok===false||(l.issues||[]).length;return `<div class="lg-row" data-a="editLog" data-id="${l.id}"><div class="dblk"><small>${l.date===isoDate()?'Hôm nay':(thuNum(l.date)==='CN'?'CN':'Thứ '+thuNum(l.date))}</small><b>${vnShort(l.date).slice(0,2)}</b><em>th ${+l.date.slice(5,7)}</em></div><div><span class="tag nodot" style="--c:#8b7bff">Tiết ${l.tiet} · ${BUOI_N[l.buoi]}</span></div><div><span class="cbadge">${esc(className(l.cls))}</span></div><div class="les"><b>${esc(l.lesson||'(chưa ghi tên bài)')}</b>${l.note?`<small>${esc(l.note)}</small>`:''}</div><div class="num" style="font-size:1.05rem"><b>${l.count===''||l.count==null?'–':l.count}</b> <small style="color:var(--mu)">HS</small></div><div><span class="tag ${bad?'st-broken':'st-ok'}" style="white-space:normal;height:auto;min-height:1.6rem;padding:.3rem .6rem;line-height:1.3">${esc(logCond(l))}</span></div><div>${sg?`<img class="sigimg" src="${sg}" alt="Đã ký">`:`<span class="tag st-minor">Chưa ký</span>`}</div></div>`}).join('')}</div>`}).join('')}
-function printShell(title,sub,inner,land=true){const prev=document.title;document.title=title+' — '+SCHOOL;$('#printArea').innerHTML=`<style>@page{size:A4 ${land?'landscape':'portrait'};margin:0}</style><table class="print-frame"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td class="print-body"><div class="ph"><div><b>${UNIT}</b><br><b class="ph-sch">${SCHOOL}</b></div><div><b>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><u>Độc lập - Tự do - Hạnh phúc</u></div></div><h1>${title}</h1><h2>${sub}</h2>${inner}</td></tr></tbody></table>`;setTimeout(()=>{window.print();document.title=prev},200)}
+const PRINT_HINT='Nếu vẫn thấy dòng ngày giờ/đường link, bỏ chọn "Đầu trang và chân trang" trong hộp thoại In.';
+function officialLetterhead(){return `<div class="ph"><div class="ph-l"><div class="ph-unit">${UNIT}</div><div class="ph-sch1">TRƯỜNG TIỂU HỌC</div><div class="ph-sch2"><span class="ph-ul">HUỲNH NGỌC HUỆ</span></div></div><div class="ph-r"><div class="ph-nation">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><div class="ph-motto"><span class="ph-ul">Độc lập - Tự do - Hạnh phúc</span></div></div></div>`}
+function printShell(title,sub,inner,land=true){const prev=document.title;document.title=' ';$('#printArea').innerHTML=`<style>@page{size:A4 ${land?'landscape':'portrait'};margin:0}</style><table class="print-frame"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td class="print-body">${officialLetterhead()}<h1>${title}</h1><h2>${sub}</h2>${inner}</td></tr></tbody></table>`;setTimeout(()=>{window.print();document.title=prev},200)}
 function logRowsFor(ls){return ls.map(l=>[vnDate(l.date),thuNum(l.date),l.tiet,BUOI_N[l.buoi],className(l.cls),l.lesson||'',l.count===''||l.count==null?'':l.count,logCond(l)])}
 function printLogs(ls,label){ls=ls||filteredLogs();label=label||(U.logMonth?mLabel(U.logMonth):'Năm học '+S.settings.year);const rows=logRowsFor(ls);
  printShell('Sổ nhật ký sử dụng phòng học Tin học',esc(label)+' · Năm học '+esc(S.settings.year),`<table><thead><tr><th style="width:9%">Ngày</th><th style="width:5%">Thứ</th><th style="width:5%">Tiết</th><th style="width:6%">Buổi</th><th style="width:6%">Lớp</th><th>Tên bài dạy</th><th style="width:7%">Số lượng</th><th style="width:22%">Tình trạng thiết bị</th><th style="width:11%">Ký tên</th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${r.map((c,j)=>`<td class="${[0,1,2,3,4,6].includes(j)?'c':''}">${esc(c)}</td>`).join('')}<td class="c">${sigOf(ls[i])?`<img class="sg" src="${sigOf(ls[i])}">`:''}</td></tr>`).join('')||'<tr><td colspan="9" class="c">Chưa có tiết dạy</td></tr>'}</tbody></table><div class="sig"><div></div><div><i>Đà Nẵng, ngày ${new Date().getDate()} tháng ${new Date().getMonth()+1} năm ${new Date().getFullYear()}</i><br><b>Giáo viên phụ trách</b><br>${S.settings.sig?`<img class="sg" src="${S.settings.sig}" style="height:14mm;margin:2mm 0">`:'<br><br><br>'}<br><b>${esc(S.settings.teacher)}</b></div></div>`)}
@@ -3750,7 +3759,7 @@ function viewReport(){const r=rpRange();const ls=live('logs').filter(l=>l.date>=
  const bySeat={};is.forEach(i=>{if(i.seat)bySeat[i.seat]=(bySeat[i.seat]||0)+1});const top=Object.entries(bySeat).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const hs=ls.reduce((s,l)=>s+(+l.count||0),0);
  return `<div class="card"><div class="row"><span class="eyebrow" style="color:var(--mu)">Khoảng thời gian</span><input type="date" class="inp" style="width:auto" data-ch="rpFrom" value="${r.from}"><span class="hint">đến</span><input type="date" class="inp" style="width:auto" data-ch="rpTo" value="${r.to}"><span class="sp"></span>${[['Tháng này',isoDate().slice(0,8)+'01',isoDate()],['Học kì I',S.settings.year.slice(0,4)+'-08-15',S.settings.year.slice(0,4)+'-12-31'],['Cả năm học',S.settings.year.slice(0,4)+'-08-15',S.settings.year.slice(5)+'-06-30']].map(x=>`<button class="chip ${r.from===x[1]&&r.to===x[2]?'on':''}" data-a="rpSet" data-f="${x[1]}" data-t="${x[2]}">${x[0]}</button>`).join('')}</div></div>
- <div class="rp"><div class="card hov"><span class="ri">${IC.book}</span><h3>Sổ nhật ký sử dụng phòng Tin</h3><p>Đúng mẫu sổ giấy: ngày, thứ, tiết, buổi, lớp, tên bài dạy, số lượng, tình trạng thiết bị, ký tên. ${ls.length} tiết trong khoảng đã chọn.</p><div class="row"><button class="btn pri sm" data-a="rpLogs" data-k="print">${IC.print}In sổ</button><button class="btn gl sm" data-a="rpLogs" data-k="xls">${IC.xls}Excel</button></div></div>
+ <div class="rp"><div class="card hov"><span class="ri">${IC.book}</span><h3>Sổ nhật ký sử dụng phòng Tin</h3><p>Đúng mẫu sổ giấy: ngày, thứ, tiết, buổi, lớp, tên bài dạy, số lượng, tình trạng thiết bị, ký tên. ${ls.length} tiết trong khoảng đã chọn.</p><div class="row"><button class="btn pri sm" data-a="rpLogs" data-k="print">${IC.print}In sổ</button><button class="btn gl sm" data-a="rpLogs" data-k="xls">${IC.xls}Excel</button></div><p class="hint print-hint">${PRINT_HINT}</p></div>
  <div class="card hov"><span class="ri">${IC.box}</span><h3>Biên bản kiểm kê tài sản</h3><p>Tổng hợp theo loại và chi tiết từng thiết bị: mã, vị trí, ngày nhận, tình trạng. Có chỗ kí cho người lập và hiệu trưởng.</p><div class="row"><button class="btn pri sm" data-a="printInv">${IC.print}In biên bản</button><button class="btn gl sm" data-a="xlsInv">${IC.xls}Excel</button></div></div>
  <div class="card hov"><span class="ri">${IC.wrench}</span><h3>Sổ theo dõi hư hỏng, sửa chữa</h3><p>Ngày báo hỏng, thiết bị, biểu hiện, cách xử lí, ngày xong, chi phí. ${is.length} sự cố trong khoảng đã chọn.</p><div class="row"><button class="btn pri sm" data-a="rpFix" data-k="print">${IC.print}In sổ</button><button class="btn gl sm" data-a="rpFix" data-k="xls">${IC.xls}Excel</button></div></div></div>
  <div class="g4">${[['Tiết đã dạy',ls.length,'#8b7bff','book'],['Lượt học sinh',hs,'#2ee6d6','users'],['Lớp đã dạy',cl.length,'#5aa9ff','layers'],['Sự cố phát sinh',is.length,'#ff6b8b','alert']].map(k=>`<div class="card kpi" style="--k:${k[2]}"><span class="kic">${IC[k[3]]}</span><span class="eyebrow" style="color:var(--mu)">${k[0]}</span><b class="num" data-count="${k[1]}">0</b><small>${vnDate(r.from)} – ${vnDate(r.to)}</small></div>`).join('')}</div>
