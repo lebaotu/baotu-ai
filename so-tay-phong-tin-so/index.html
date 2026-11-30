@@ -682,6 +682,19 @@ body.theme-light .tt-les{color:var(--ink,#1a1448)}
  .tt-wlab{grid-column:1/-1;order:-1;text-align:center;padding:.2rem 0 .35rem}
  .tt-week .btn{width:100%;justify-content:center}
 }
+
+/* Chữ ký: tải ảnh */
+#modal [hidden]{display:none!important}
+.sig-tabs{margin-bottom:.9rem}.sig-tabs button{display:inline-flex;align-items:center;gap:.4rem}.sig-tabs svg{width:1rem;height:1rem}
+.sig-drop{position:relative;display:flex;align-items:center;justify-content:center;min-height:8rem;border:2px dashed var(--line);border-radius:var(--r1);background:#fff;color:#334155;cursor:pointer;text-align:center;padding:1rem;transition:border-color .2s,background .2s}
+.sig-drop:hover,.sig-drop.hot{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 6%,#fff)}
+.sig-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sig-drop span{display:flex;flex-direction:column;align-items:center;gap:.25rem;pointer-events:none}.sig-drop svg{width:1.6rem;height:1.6rem;color:var(--pri)}.sig-drop small{color:#64748b}
+.sig-prev{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:.9rem}.sig-prev-it{display:flex;flex-direction:column;gap:.3rem;min-width:0}.sig-prev-it small{color:var(--tx2);font-size:.8rem}
+.sig-chk,.sig-paper{display:flex;align-items:center;justify-content:center;height:6.5rem;border-radius:.6rem;border:1px solid var(--line);padding:.5rem;overflow:hidden}
+.sig-chk{background:linear-gradient(45deg,#e5e7eb 25%,transparent 25%,transparent 75%,#e5e7eb 75%) 0 0/16px 16px,linear-gradient(45deg,#e5e7eb 25%,transparent 25%,transparent 75%,#e5e7eb 75%) 8px 8px/16px 16px,#fff}
+.sig-paper{background:#fff}.sig-chk img,.sig-paper img{max-width:100%;max-height:100%;object-fit:contain}
+@media (max-width:520px){.sig-prev{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -3346,12 +3359,15 @@ async function flush(){clearTimeout(_saveT);await kvSet('state',S)}
 const saveDevice=()=>kvSet('device',DEV);
 function put(col,rec){rec.mt=now();if(!rec.id)rec.id=uid(col[0]);S[col][rec.id]=rec;save();return rec}
 function del(col,id){const r=S[col][id];if(!r)return;S[col][id]={id,del:1,mt:now()};save()}
-function setSetting(k,v){S.settings[k]=v;S.settings.mt=now();save()}
+function setSetting(k,v){S.settings[k]=v;S.settings.mt=now();if(k==='sig')S.settings.sigMt=S.settings.mt;save()}
 const live=col=>Object.values(S[col]).filter(r=>!r.del);
 const get=(col,id)=>{const r=S[col][id];return r&&!r.del?r:null};
 /* merge: bản ghi sửa sau thắng; các bước sửa chữa được hợp lại */
 function mergeData(d){const sum={assets:0,issues:0,logs:0,events:0,classes:0,settings:0,del:0};
- for(const k of ['settings','tt'])if(d[k]&&(d[k].mt||0)>(S[k].mt||0)){const keepSig=k==='settings'&&!d[k].sig&&S.settings.sig?S.settings.sig:null;const inV=k==='settings'?(d[k].gridV||0):null;S[k]={...S[k],...d[k]};if(k==='settings')S.settings.gridV=inV;if(keepSig)S.settings.sig=keepSig;sum.settings++}
+ {/* Chữ ký mặc định gộp riêng theo sigMt (lần đổi chữ ký gần nhất), để chữ ký vẽ hoặc tải ảnh ở Sổ Tay hay Trạm đều sang được máy kia; tệp cũ không có sigMt thì giữ cách cũ: ưu tiên bên có chữ ký */
+ const ds=d.settings||null,lSig=S.settings.sig||'',lSm=S.settings.sigMt||0,lMt=S.settings.mt||0,iSm=ds?(ds.sigMt||0):0,iSig=ds&&typeof ds.sig==='string'?ds.sig:null;
+for(const k of ['settings','tt'])if(d[k]&&(d[k].mt||0)>(S[k].mt||0)){const inV=k==='settings'?(d[k].gridV||0):null;S[k]={...S[k],...d[k]};if(k==='settings')S.settings.gridV=inV;sum.settings++}
+ if(iSig!==null){let use;if(iSm||lSm)use=iSm>lSm?[iSig,iSm]:[lSig,lSm];else use=((ds.mt||0)>lMt&&iSig)?[iSig,0]:(lSig?[lSig,0]:[iSig,0]);if(use[0]!==S.settings.sig||use[1]!==(S.settings.sigMt||0)){S.settings.sig=use[0];S.settings.sigMt=use[1]}}}
  for(const c of COLS){const src=d[c]||{};for(const id in src){const r=src[id],o=S[c][id];if(!r||!r.id)continue;
   if(!o){S[c][id]=r;if(r.del)continue;sum[c]++;continue}
   let win=(r.mt||0)>(o.mt||0)?r:o;
@@ -3438,8 +3454,9 @@ function undoTkbFill(){const u=DEV&&DEV.tkbFillUndo;if(!u){toast('Không còn l�
 const ROOM_DEFAULT=[['tv','Tivi / Màn hình tương tác',1],['speaker','Loa',1],['net','Bộ chia mạng (switch)',2],['net','Bộ phát Wi-Fi',1],['power','Bộ lưu điện (UPS)',1],['power','Ổ cắm điện',10],['aircon','Máy điều hoà',2],['fan','Quạt treo tường',4],['printer','Máy in',1],['furniture','Bàn máy tính học sinh',20],['furniture','Ghế học sinh',40],['furniture','Bàn giáo viên',1]];
 function seedRoom(o){const at=Date.now();const add=(rec)=>{const a=put('assets',{qty:1,unit:CAT[rec.cat].u,status:'ok',source:o.source||'',received:o.received,recorded:at,...rec});addEvent(a.id,'receive',o.received,'Ghi nhận khi thiết lập phòng');return a};
  const seats=[];for(let i=1;i<=o.seats;i++)seats.push(pad(i));if(o.gv)seats.push('GV');
- for(const s of seats)for(const k of o.seatCats){const c=CAT[k];add({cat:k,code:c.pre+'-'+s,name:c.s+' '+(s==='GV'?'giáo viên':s),seat:s})}
- for(const [k,n,q] of o.room){if(!q)continue;const many=q>1&&!['furniture','power'].includes(k);if(many){for(let j=0;j<q;j++)add({cat:k,code:nextCode(k),name:n+' '+(j+1)})}else add({cat:k,code:nextCode(k),name:n,qty:q})}
+ const has=(fn)=>o.skip&&live('assets').some(fn);
+ for(const s of seats)for(const k of o.seatCats){if(has(x=>x.seat===s&&x.cat===k))continue;const c=CAT[k];add({cat:k,code:c.pre+'-'+s,name:c.s+' '+(s==='GV'?'giáo viên':s),seat:s})}
+ for(const [k,n,q] of o.room){if(!q||has(x=>x.cat===k&&!x.seat))continue;const many=q>1&&!['furniture','power'].includes(k);if(many){for(let j=0;j<q;j++)add({cat:k,code:nextCode(k),name:n+' '+(j+1)})}else add({cat:k,code:nextCode(k),name:n,qty:q})}
  S.settings.seats=o.seats;S.settings.cols=o.cols;S.settings.aisle=Array.isArray(o.aisle)?aisleValue(aisleList({cols:o.cols,aisle:o.aisle})):parseAisleInput(o.aisle,o.cols);S.settings.seatCats=o.seatCats;S.settings.order=defaultOrder(o.seats);S.settings.gridV=LAYOUT_V;S.settings.setup=true;S.settings.mt=now();save()}
 
 /* ===== Màn hình chào ===== */
@@ -3658,7 +3675,7 @@ function renderLogForm(){const f=LF,cls=classList(),grades=[...new Set(cls.map(c
  ${!f.ok?`<div class="card pick" style="margin-top:.8rem;padding:1rem">${floorHTML(true,sel)}<div id="lfRows">${f.rows.map((r,i)=>rowHTML(r,i)).join('')}</div><div class="row" style="margin-top:.6rem"><button class="btn qt sm" data-a="lfShared">${IC.plus}Thiết bị dùng chung (tivi, loa, mạng...)</button></div>
  <label class="fl" style="margin-top:.8rem"><span>Ghi thêm về tình trạng</span><input class="inp" id="lfCond" value="${esc(f.cond)}" placeholder="Ví dụ: mất điện 10 phút đầu tiết"></label></div>`:''}
  <label class="fl" style="margin-top:1.1rem"><span>Ghi chú</span><textarea class="inp" id="lfNote" rows="2" placeholder="Nội dung khác, học sinh cần lưu ý...">${esc(f.note)}</textarea></label>
- <div class="fl" style="margin-top:1.1rem"><span>Ký tên</span><div class="row">${sigOf(f)?`<div style="background:#fff;border-radius:.6rem;padding:.3rem .8rem"><img src="${sigOf(f)}" alt="Chữ ký" style="height:2.6rem"></div><span class="tag st-ok">Đã ký · ${esc(S.settings.teacher)}</span><button class="btn qt sm" data-a="lfSig" data-v="clear">Bỏ ký</button>`:`${S.settings.sig?`<button class="btn gl" data-a="lfSig" data-v="default">${IC.pen}Ký bằng chữ ký đã lưu</button>`:''}<button class="btn gl" data-a="lfSig" data-v="draw">${IC.pen}Ký tay</button><span class="hint">Có thể ký sau.</span>`}</div></div>`;
+ <div class="fl" style="margin-top:1.1rem"><span>Ký tên</span><div class="row">${sigOf(f)?`<div style="background:#fff;border-radius:.6rem;padding:.3rem .8rem"><img src="${sigOf(f)}" alt="Chữ ký" style="height:2.6rem"></div><span class="tag st-ok">Đã ký · ${esc(S.settings.teacher)}</span><button class="btn qt sm" data-a="lfSig" data-v="clear">Bỏ ký</button>`:`${S.settings.sig?`<button class="btn gl" data-a="lfSig" data-v="default">${IC.pen}Ký bằng chữ ký đã lưu</button>`:''}<button class="btn gl" data-a="lfSig" data-v="draw">${IC.pen}Ký tay</button><button class="btn gl" data-a="lfSig" data-v="upload">${IC.up}Tải ảnh chữ ký</button><span class="hint">Có thể ký sau.</span>`}</div></div>`;
  modal(f._new?'Ghi tiết dạy':'Sửa tiết dạy',body,`${f._new?'':`<button class="btn qt" data-a="delLog" data-id="${f.id}">${IC.trash}Xoá</button>`}<span class="sp"></span><button class="btn gl" data-a="closeModal">Huỷ</button><button class="btn pri" id="lfSave">${IC.check}Lưu vào sổ</button>`,'wide');
  const re=()=>{lfSync();if(f._new&&(!f.lesson||f.lesson===f._autoLesson)){f._lessonEdited=false;applySuggestedLesson(f,true)}renderLogForm()};
  $('#lfDate').onchange=re;
@@ -3684,14 +3701,55 @@ function saveLog(){lfSync();const f=LF;if(!f.cls){toast('Chọn lớp đã dạy
 async function delLog(id){if(!await confirmBox('Xoá tiết dạy?','Tiết này sẽ bị xoá khỏi sổ nhật ký. Các sự cố đã ghi trong tiết vẫn được giữ trong mục Hư hỏng, sửa chữa.','Xoá'))return;del('logs',id);refresh();toast('Đã xoá tiết dạy','trash')}
 function addClass(name,size){const ex=classList().find(c=>normClassName(c.name)===normClassName(name));if(ex)return ex;const c=put('classes',{name,grade:gradeOf(name),size:size||''});prefillTimetableIfEmpty();return c}
 /* --- chữ ký --- */
-function sigPad(done){modal('Ký xác nhận',`<p class="hint" style="margin-bottom:.8rem">Ký bằng ngón tay, bút cảm ứng hoặc chuột trong khung trắng.</p><canvas class="sigpad" id="sigCv"></canvas><label class="row" style="margin-top:.8rem;gap:.5rem;color:var(--tx2)"><input type="checkbox" id="sigKeep" checked> Lưu làm chữ ký mặc định cho các tiết sau</label>`,`<button class="btn qt" id="sigClr">Ký lại</button><span class="sp"></span><button class="btn gl" data-a="closeModal">Huỷ</button><button class="btn pri" id="sigOk">${IC.check}Xác nhận</button>`,'sm');
- const cv=$('#sigCv');const r=cv.getBoundingClientRect();const dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#14215a';
- let dr=false,pts=[],ink=false;const Pt=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top,p:e.pressure||.5}};
- cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);dr=true;pts=[Pt(e)]});
- cv.addEventListener('pointermove',e=>{if(!dr)return;e.preventDefault();const p=Pt(e);pts.push(p);if(pts.length>=3){const[a,b,c]=pts.slice(-3);g.lineWidth=1.6+2.2*(e.pointerType==='pen'?p.p:.55);g.beginPath();g.moveTo((a.x+b.x)/2,(a.y+b.y)/2);g.quadraticCurveTo(b.x,b.y,(b.x+c.x)/2,(b.y+c.y)/2);g.stroke();ink=true}});
- const up=()=>{if(dr&&pts.length&&pts.length<3){g.beginPath();g.arc(pts[0].x,pts[0].y,1.6,0,7);g.fillStyle='#14215a';g.fill();ink=true}dr=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
- $('#sigClr').onclick=()=>{g.clearRect(0,0,cv.width,cv.height);ink=false};
- $('#sigOk').onclick=()=>{if(!ink){toast('Thầy ký vào khung trước nhé','alert','#ffc14d');return}const d=trimSig(cv),keep=$('#sigKeep').checked;closeModal();done(d,keep)}}
+const SIG_ACCEPT='image/png,image/jpeg,image/heic,image/heif,image/webp,.heic,.heif,.png,.jpg,.jpeg,.webp';
+function sigPad(done,mode,opt){opt=opt||{};let M=mode==='upload'?'upload':'draw',up=null,cvReady=false,ink=false,g=null,cv=null;
+ modal('Ký xác nhận',`<div class="tabs sig-tabs" id="sigTabs" role="tablist"><button data-m="draw" role="tab">${IC.pen}Ký tay</button><button data-m="upload" role="tab">${IC.up}Tải ảnh chữ ký</button></div>
+ <div id="sigDraw"><p class="hint" style="margin-bottom:.8rem">Ký bằng ngón tay, bút cảm ứng hoặc chuột trong khung trắng.</p><canvas class="sigpad" id="sigCv"></canvas></div>
+ <div id="sigUp" hidden><p class="hint" style="margin-bottom:.8rem">Chọn ảnh chụp hoặc ảnh quét chữ ký (PNG, JPG, HEIC). App tự xoá nền giấy, cắt khoảng trắng và thu nhỏ, giữ nguyên màu mực.</p><label class="sig-drop" id="sigDrop"><input type="file" id="sigFile" accept="${SIG_ACCEPT}"><span id="sigDropTx">${IC.up}<b>Chọn ảnh chữ ký</b><small>hoặc kéo thả ảnh vào đây</small></span></label><div class="sig-prev" id="sigPrev" hidden><div class="sig-prev-it"><div class="sig-chk"><img id="sigPrevImg" alt="Chữ ký sau khi xoá nền"></div><small>Đã xoá nền (ô kẻ là phần trong suốt)</small></div><div class="sig-prev-it"><div class="sig-paper"><img id="sigPrevImg2" alt="Chữ ký trên giấy in"></div><small>Khi in trên giấy</small></div></div></div>
+ <label class="row" id="sigKeepL" style="margin-top:.8rem;gap:.5rem;color:var(--tx2)${opt.noKeep?';display:none':''}"><input type="checkbox" id="sigKeep" checked> Lưu làm chữ ký mặc định cho các tiết sau</label>`,`<button class="btn qt" id="sigClr">Làm lại</button><span class="sp"></span><button class="btn gl" data-a="closeModal">Huỷ</button><button class="btn pri" id="sigOk">${IC.check}Xác nhận</button>`,'sm');
+ const initCv=()=>{if(cvReady)return;cv=$('#sigCv');const r=cv.getBoundingClientRect();if(!r.width)return;cvReady=true;const dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;g=cv.getContext('2d');g.scale(dpr,dpr);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#14215a';
+  let dr=false,pts=[];const Pt=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top,p:e.pressure||.5}};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);dr=true;pts=[Pt(e)]});
+  cv.addEventListener('pointermove',e=>{if(!dr)return;e.preventDefault();const p=Pt(e);pts.push(p);if(pts.length>=3){const[a,b,c]=pts.slice(-3);g.lineWidth=1.6+2.2*(e.pointerType==='pen'?p.p:.55);g.beginPath();g.moveTo((a.x+b.x)/2,(a.y+b.y)/2);g.quadraticCurveTo(b.x,b.y,(b.x+c.x)/2,(b.y+c.y)/2);g.stroke();ink=true}});
+  const upE=()=>{if(dr&&pts.length&&pts.length<3){g.beginPath();g.arc(pts[0].x,pts[0].y,1.6,0,7);g.fillStyle='#14215a';g.fill();ink=true}dr=false};cv.addEventListener('pointerup',upE);cv.addEventListener('pointercancel',upE)};
+ const dropIdle=`${IC.up}<b>Chọn ảnh chữ ký</b><small>hoặc kéo thả ảnh vào đây</small>`;
+ const setMode=m=>{M=m;$$('#sigTabs button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});$('#sigDraw').hidden=m!=='draw';$('#sigUp').hidden=m!=='upload';$('#sigClr').textContent='Ký lại';$('#sigClr').style.visibility=m==='draw'?'':'hidden';if(m==='draw')requestAnimationFrame(initCv)};
+ $('#sigTabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+ const pick=async f=>{if(!f)return;$('#sigDropTx').innerHTML='<b>Đang xử lý ảnh…</b><small>Xoá nền, cắt khoảng trắng</small>';try{up=await sigFromFile(f);$('#sigPrevImg').src=up;$('#sigPrevImg2').src=up;$('#sigPrev').hidden=false;$('#sigDropTx').innerHTML=`${IC.up}<b>Chọn ảnh khác</b><small>${esc(f.name||'ảnh chữ ký')}</small>`}catch(e){up=null;$('#sigPrev').hidden=true;$('#sigDropTx').innerHTML=dropIdle;toast(e&&e.message||'Không đọc được ảnh','alert','#ffc14d')}};
+ $('#sigFile').onchange=e=>{pick(e.target.files&&e.target.files[0]);e.target.value=''};
+ const dz=$('#sigDrop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('hot')});dz.addEventListener('dragleave',()=>dz.classList.remove('hot'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('hot');pick(e.dataTransfer&&e.dataTransfer.files[0])});
+ $('#sigClr').onclick=()=>{if(M==='draw'){if(g&&cv)g.clearRect(0,0,cv.width,cv.height);ink=false}else $('#sigFile').click()};
+ $('#sigOk').onclick=()=>{const keep=opt.noKeep?true:$('#sigKeep').checked;if(M==='upload'){if(!up){toast('Thầy chọn ảnh chữ ký trước nhé','alert','#ffc14d');return}closeModal();done(up,keep);return}if(!ink){toast('Thầy ký vào khung trước nhé','alert','#ffc14d');return}const d=trimSig(cv);closeModal();done(d,keep)};
+ setMode(M)}
+/* Ảnh chữ ký tải lên: tự xoá nền giấy (kể cả giấy ngả màu, bóng đổ), viền mềm, giữ màu mực, cắt khoảng trắng, thu nhỏ. Kết quả là PNG data URL giống chữ ký vẽ tay. */
+function sigLoadImage(file){return new Promise((res,rej)=>{const heic=/hei[cf]/i.test((file.type||'')+' '+(file.name||''));const url=URL.createObjectURL(file);const i=new Image();i.decoding='async';
+ i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(url),4000)};i.onerror=()=>{URL.revokeObjectURL(url);rej(new Error(heic?'Trình duyệt này chưa đọc được ảnh HEIC. Trên iPhone, iPad hãy chọn ảnh từ Thư viện ảnh (máy tự đổi sang JPG) hoặc lưu ảnh dạng JPG, PNG rồi tải lên.':'Không đọc được tệp ảnh này. Hãy chọn ảnh PNG hoặc JPG.'))};i.src=url})}
+async function sigFromFile(file){if(!file)throw new Error('Chưa chọn ảnh');if(file.size>30*1024*1024)throw new Error('Ảnh quá lớn (trên 30 MB). Hãy chụp lại hoặc chọn ảnh nhỏ hơn.');const img=await sigLoadImage(file);return sigProcess(img)}
+function sigProcess(img,o){o=o||{};const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height;if(!W0||!H0)throw new Error('Ảnh rỗng');
+ const s0=Math.min(1,1400/Math.max(W0,H0)),w=Math.max(1,Math.round(W0*s0)),h=Math.max(1,Math.round(H0*s0)),n=w*h;
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);const id=g.getImageData(0,0,w,h),d=id.data;
+ const A=new Float32Array(n);let tr=0,smp=0;for(let i=0;i<n;i+=5){smp++;if(d[i*4+3]<200)tr++}
+ if(tr>smp*.02){for(let i=0;i<n;i++)A[i]=d[i*4+3]/255}
+ else{const L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  /* nền giấy theo từng ô nhỏ: lấy phần sáng nhất (phân vị 97) nên ô có nhiều mực vẫn ra màu giấy, ô bóng đổ ra màu bóng; lọc trung vị 3x3 cho mượt, rồi nội suy song tuyến */
+  const B=Math.max(8,Math.round(Math.max(w,h)/56)),gw=Math.ceil(w/B),gh=Math.ceil(h/B),G=new Float32Array(gw*gh),hist=new Uint32Array(256);
+  for(let by=0;by<gh;by++)for(let bx=0;bx<gw;bx++){hist.fill(0);let cnt=0;const ye=Math.min(h,(by+1)*B),xe=Math.min(w,(bx+1)*B);for(let y=by*B;y<ye;y++)for(let x=bx*B;x<xe;x++){hist[L[y*w+x]|0]++;cnt++}let k=255,acc=0;const t=cnt*.03;while(k>0&&acc+hist[k]<=t){acc+=hist[k];k--}G[by*gw+bx]=k}
+  const G2=new Float32Array(gw*gh),nb=[];for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){nb.length=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy,xx=x+dx;if(yy>=0&&yy<gh&&xx>=0&&xx<gw)nb.push(G[yy*gw+xx])}nb.sort((a,b)=>a-b);G2[y*gw+x]=Math.max(nb[nb.length>>1],1)}
+  const bgAt=(x,y)=>{const fx=Math.min(gw-1,Math.max(0,x/B-.5)),fy=Math.min(gh-1,Math.max(0,y/B-.5)),x0=fx|0,y0=fy|0,x1=Math.min(gw-1,x0+1),y1=Math.min(gh-1,y0+1),ax=fx-x0,ay=fy-y0;return (G2[y0*gw+x0]*(1-ax)+G2[y0*gw+x1]*ax)*(1-ay)+(G2[y1*gw+x0]*(1-ax)+G2[y1*gw+x1]*ax)*ay};
+  const t0=o.t0||.13,t1=o.t1||.36;let sr=0,sg=0,sb=0,sn=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,bg=bgAt(x,y),dr=(bg-L[i])/bg;let a=dr<=t0?0:dr>=t1?1:(dr-t0)/(t1-t0);a=a*a*(3-2*a);A[i]=a;
+   const k=255/bg,p=i*4;d[p]=Math.min(255,d[p]*k);d[p+1]=Math.min(255,d[p+1]*k);d[p+2]=Math.min(255,d[p+2]*k);if(a>.9){sr+=d[p];sg+=d[p+1];sb+=d[p+2];sn++}}
+  /* bỏ chấm lẻ (hạt giấy, bụi) */
+  const A2=new Float32Array(A);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!A[i])continue;let m=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dy||dx)&&A[i+dy*w+dx]>.3)m++;if(m<2)A2[i]=0}A.set(A2);
+  /* viền mềm giữ màu mực chung, lõi nét giữ màu thật */
+  const ir=sn?sr/sn:20,ig=sn?sg/sn:33,ib=sn?sb/sn:90;for(let i=0;i<n;i++){const p=i*4,a=A[i];if(a<.9){const m=a/.9;d[p]=ir+(d[p]-ir)*m*.35;d[p+1]=ig+(d[p+1]-ig)*m*.35;d[p+2]=ib+(d[p+2]-ib)*m*.35}}}
+ /* cắt khoảng trắng */
+ const RC=new Uint32Array(h),CC=new Uint32Array(w);let tot=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(A[y*w+x]>.25){RC[y]++;CC[x]++;tot++}
+ if(tot<12)throw new Error('Không thấy nét chữ ký trong ảnh. Hãy chụp gần hơn, đủ sáng, chữ ký trên giấy trắng.');
+ const mr=Math.max(1,Math.round(w*.002)),mc=Math.max(1,Math.round(h*.002));let y0=0,y1=h-1,x0=0,x1=w-1;while(y0<h-1&&RC[y0]<mr)y0++;while(y1>y0&&RC[y1]<mr)y1--;while(x0<w-1&&CC[x0]<mc)x0++;while(x1>x0&&CC[x1]<mc)x1--;
+ const pd=Math.round(Math.max(w,h)*.01)+2;x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(w-1,x1+pd);y1=Math.min(h-1,y1+pd);
+ for(let i=0;i<n;i++)d[i*4+3]=Math.round(A[i]*255);g.putImageData(id,0,0);
+ const sw=x1-x0+1,sh=y1-y0+1,sc=Math.min(1,480/sw,160/sh),out=document.createElement('canvas');out.width=Math.max(1,Math.round(sw*sc));out.height=Math.max(1,Math.round(sh*sc));const og=out.getContext('2d');og.imageSmoothingEnabled=true;og.imageSmoothingQuality='high';og.drawImage(c,x0,y0,sw,sh,0,0,out.width,out.height);return out.toDataURL('image/png')}
 function trimSig(cv){const g=cv.getContext('2d');const{width:w,height:h}=cv;const d=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(d[(y*w+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
  if(x1<=x0){x0=0;y0=0;x1=w;y1=h}x0=Math.max(0,x0-8);y0=Math.max(0,y0-8);x1=Math.min(w,x1+8);y1=Math.min(h,y1+8);const sw=x1-x0,sh=y1-y0,sc=Math.min(1,360/sw,120/sh);const o=document.createElement('canvas');o.width=Math.max(1,Math.round(sw*sc));o.height=Math.max(1,Math.round(sh*sc));o.getContext('2d').drawImage(cv,x0,y0,sw,sh,0,0,o.width,o.height);return o.toDataURL('image/png')}
 
@@ -3877,17 +3935,19 @@ function setupWizard(){const st=S.settings;const room=ROOM_DEFAULT.map(r=>r.slic
  <label class="fl" style="margin-top:1.1rem"><span>Các lớp học ở phòng Tin (có thể nhập sau)</span><input class="inp" id="swCls" placeholder="Ví dụ: 3/1-3/8, 4/1-4/7, 5/1-5/6"></label>`;
  modal('Thiết lập phòng máy',body,`<button class="btn gl" data-a="closeModal">Để sau</button><button class="btn pri" id="swOk">${IC.spark}Tạo sổ kiểm kê</button>`,'wide');
  $('#swCats').onclick=e=>{const b=e.target.closest('.chip');if(b)b.classList.toggle('on')};
- $('#swOk').onclick=async()=>{const seats=clamp(+$('#swSeats').value||40,1,80),cols=clamp(+$('#swCols').value||DEFAULT_COLS,1,12),aisle=parseAisleInput($('#swAisle').value,cols);const cats=$$('#swCats .chip.on').map(b=>b.dataset.v);if(!cats.length){toast('Chọn ít nhất một bộ phận cho mỗi máy','alert','#ffc14d');return}
-  if(live('assets').length&&!await confirmBox('Đã có thiết bị trong sổ','Sổ kiểm kê đã có '+live('assets').length+' mục. Tạo thêm theo thiết lập này?','Tạo thêm','pri'))return;
-  const rm=room.map((r,i)=>[$(`#swRoom [data-i="${i}"][data-f="0"]`).value,$(`#swRoom [data-i="${i}"][data-f="1"]`).value.trim()||r[1],+$(`#swRoom [data-i="${i}"][data-f="2"]`).value||0]);
-  parseClassRange($('#swCls').value).forEach(n=>addClass(n));
-  seedRoom({seats,cols,aisle,gv:$('#swGV').value==='1',seatCats:cats,received:$('#swDate').value||isoDate(),source:$('#swSrc').value.trim(),room:rm});
-  ensureFullTimetable();closeModal();toast('Đã tạo sổ kiểm kê với '+live('assets').length+' thiết bị','spark');maybeToastTkbFill();if(U.screen!=='app'){show('app')}U.view='map';renderApp()}}
+ $('#swOk').onclick=async()=>{try{const seats=clamp(+$('#swSeats').value||40,1,80),cols=clamp(+$('#swCols').value||DEFAULT_COLS,1,12),aisle=parseAisleInput($('#swAisle').value,cols);const cats=$$('#swCats .chip.on').map(b=>b.dataset.v);if(!cats.length){toast('Chọn ít nhất một bộ phận cho mỗi máy','alert','#ffc14d');return}
+  /* Đọc hết giá trị TRƯỚC khi hỏi xác nhận: hộp xác nhận thay thế khung thiết lập, các ô nhập không còn trong trang */
+  const rm=room.map((r,i)=>{const q=f=>$(`#swRoom [data-i="${i}"][data-f="${f}"]`);return [q(0)?q(0).value:r[0],(q(1)?q(1).value.trim():'')||r[1],q(2)?(+q(2).value||0):r[2]]});
+  const gv=$('#swGV').value==='1',received=$('#swDate').value||isoDate(),source=$('#swSrc').value.trim(),clsTxt=$('#swCls').value;
+  const had=live('assets').length;if(had&&!await confirmBox('Đã có thiết bị trong sổ','Sổ kiểm kê đã có '+had+' mục. Áp dụng thông số mới cho sơ đồ và chỉ thêm thiết bị cho máy chưa có trong sổ (không tạo trùng)?','Áp dụng','pri')){setupWizard();return}
+  parseClassRange(clsTxt).forEach(n=>addClass(n));
+  seedRoom({seats,cols,aisle,gv,seatCats:cats,received,source,room:rm,skip:had>0});
+  ensureFullTimetable();closeModal();toast(had?('Đã cập nhật sơ đồ: '+seats+' máy, '+cols+' dãy'+(live('assets').length>had?(', thêm '+(live('assets').length-had)+' thiết bị'):'')):('Đã tạo sổ kiểm kê với '+live('assets').length+' thiết bị'),'spark');maybeToastTkbFill();if(U.screen!=='app'){show('app')}U.view='map';renderApp();window.scrollTo(0,0)}catch(err){console.warn(err);toast('Chưa tạo được sơ đồ: '+(err&&err.message||err),'alert','#ffc14d')}}}
 function viewSettings(){const t=U.setTab;const tabs=[['general','Chung'],['classes','Lớp học'],['tt','Thời khoá biểu'],['room','Phòng máy'],['data','Dữ liệu']];
  let h=`<div class="tabs">${tabs.map(([k,n])=>`<button class="${t===k?'on':''}" data-a="setTab" data-v="${k}">${n}</button>`).join('')}</div>`;
  const st=S.settings;
  if(t==='general')h+=`<div class="card"><div class="g3"><label class="fl"><span>Giáo viên phụ trách</span><input class="inp" data-set="teacher" value="${esc(st.teacher)}"></label><label class="fl"><span>Tên phòng</span><input class="inp" data-set="room" value="${esc(st.room)}"></label><label class="fl"><span>Năm học</span><input class="inp" data-set="year" value="${esc(st.year)}" placeholder="2026-2027"></label></div></div>
- <div class="card"><div class="ch"><h3>Chữ ký mặc định</h3></div><div class="row">${st.sig?`<div style="background:#fff;border-radius:.7rem;padding:.5rem 1rem"><img src="${st.sig}" alt="Chữ ký" style="height:4rem"></div>`:'<p class="hint">Chưa có chữ ký. Ký một lần, các tiết sau chỉ cần một chạm.</p>'}<button class="btn gl" data-a="sigSet">${IC.pen}${st.sig?'Ký lại':'Tạo chữ ký'}</button>${st.sig?`<button class="btn qt" data-a="sigDel">${IC.trash}Xoá</button>`:''}</div></div>
+ <div class="card"><div class="ch"><h3>Chữ ký mặc định</h3></div><div class="row">${st.sig?`<div style="background:#fff;border-radius:.7rem;padding:.5rem 1rem"><img src="${st.sig}" alt="Chữ ký" style="height:4rem"></div>`:'<p class="hint">Chưa có chữ ký. Ký tay hoặc tải ảnh chữ ký một lần, các tiết sau chỉ cần một chạm.</p>'}<button class="btn gl" data-a="sigSet">${IC.pen}${st.sig?'Ký lại':'Ký tay'}</button><button class="btn gl" data-a="sigUpload">${IC.up}${st.sig?'Thay bằng ảnh khác':'Tải ảnh chữ ký'}</button>${st.sig?`<button class="btn qt" data-a="sigDel">${IC.trash}Xoá</button>`:''}</div></div>
  <div class="card"><div class="ch"><h3>Giao diện</h3></div>
  <div class="fl"><span>Nền</span><div class="seg" id="themeSeg"><button type="button" class="${localStorage.getItem('stps-theme')!=='dark'?'on':''}" data-v="light">Sáng, dễ nhìn</button><button type="button" class="${localStorage.getItem('stps-theme')==='dark'?'on':''}" data-v="dark">Tối</button></div></div>
  <label class="row" style="gap:.6rem;color:var(--tx2);margin-top:1rem"><input type="checkbox" id="reduceFx" ${localStorage.getItem('stps-reduce')==='1'?'checked':''}> Giảm chuyển động (cho máy yếu)</label></div>`;
@@ -3922,7 +3982,7 @@ function settingsAfter(){$$('[data-set]').forEach(i=>i.onchange=()=>{setSetting(
   const b=blank();S={...b,settings:{...b.settings,...d.settings},tt:d.tt||b.tt,...Object.fromEntries(COLS.map(c=>[c,d[c]||{}]))};migrateRoom();repairDanglingClassRefs();S.settings.mt=now();S.tt.mt=now();await flush();cloudTouch();toast('Đã khôi phục dữ liệu','check');renderApp()}}
 async function wipe(){if(!await confirmBox('Xoá toàn bộ dữ liệu?','Mọi tiết dạy, thiết bị, sự cố trên máy này sẽ mất. Không thể hoàn tác.','Xoá hết'))return;const keep=S.settings.teacher;S=blank();S.settings.teacher=keep;await flush();toast('Đã xoá dữ liệu','trash');show('welcome');renderWelcome()}
 function backup(){download(`SaoLuu-SoTayPhongTinSo-${isoDate()}.json`,JSON.stringify(exportData('backup')),'application/json');S.settings.lastBackup=Date.now();save();toast('Đã tải tệp sao lưu','down');if(U.view==='settings')renderView(true)}
-function guide(){modal('Hướng dẫn nhanh',`<ol class="steps"><li><b>Thiết lập phòng máy</b> một lần: số máy (mặc định 40 máy học sinh và 1 máy giáo viên), các bộ phận mỗi máy, thiết bị dùng chung. App tự tạo sổ kiểm kê.</li><li><b>Ghi tiết dạy</b> mỗi khi vào lớp: chọn lớp, bài dạy (có sẵn danh sách bài Tin học 3, 4, 5), số học sinh, tình trạng máy. Máy nào lỗi thì chạm vào máy đó trên sơ đồ. Ký một chạm bằng chữ ký đã lưu.</li><li><b>Sơ đồ phòng máy</b> cho biết ngay máy nào tốt, lỗi nhẹ, hỏng, đang sửa. Bấm vào một máy để xem từng bộ phận và lịch sử.</li><li><b>Kiểm kê tài sản</b>: nút <b>+</b> để ghi thiết bị mới nhận (ngày nhận, ngày ghi sổ tự lưu). Thiết bị hỏng có thể gửi sửa, sửa xong, thay mới hoặc thanh lý, lịch sử đều được giữ.</li><li><b>Báo cáo</b>: in sổ nhật ký đúng mẫu sổ giấy, biên bản kiểm kê, sổ theo dõi sửa chữa, hoặc xuất Excel.</li><li><b>Đồng bộ</b>: ở phòng Tin không có mạng thì xuất tệp ra USB, về nhà nhập vào bản trực tuyến để gộp. Khi có mạng, kết nối Google Drive để tự đồng bộ. Nhớ tải tệp sao lưu định kì.</li></ol>`,`<button class="btn pri" data-a="closeModal">Đã hiểu</button>`)}
+function guide(){modal('Hướng dẫn nhanh',`<ol class="steps"><li><b>Thiết lập phòng máy</b> một lần: số máy (mặc định 40 máy học sinh và 1 máy giáo viên), các bộ phận mỗi máy, thiết bị dùng chung. App tự tạo sổ kiểm kê.</li><li><b>Ghi tiết dạy</b> mỗi khi vào lớp: chọn lớp, bài dạy (có sẵn danh sách bài Tin học 3, 4, 5), số học sinh, tình trạng máy. Máy nào lỗi thì chạm vào máy đó trên sơ đồ. Ký một chạm bằng chữ ký đã lưu.</li><li><b>Chữ ký</b>: ký tay hoặc tải ảnh chữ ký (PNG, JPG, HEIC) trong Cài đặt, Chữ ký mặc định. App tự xoá nền giấy, cắt khoảng trắng, thu nhỏ, cho xem trước rồi mới lưu. Phiếu Ghi tiết dạy cũng có nút Tải ảnh chữ ký cho riêng tiết đó.</li><li><b>Sơ đồ phòng máy</b> cho biết ngay máy nào tốt, lỗi nhẹ, hỏng, đang sửa. Bấm vào một máy để xem từng bộ phận và lịch sử.</li><li><b>Kiểm kê tài sản</b>: nút <b>+</b> để ghi thiết bị mới nhận (ngày nhận, ngày ghi sổ tự lưu). Thiết bị hỏng có thể gửi sửa, sửa xong, thay mới hoặc thanh lý, lịch sử đều được giữ.</li><li><b>Báo cáo</b>: in sổ nhật ký đúng mẫu sổ giấy, biên bản kiểm kê, sổ theo dõi sửa chữa, hoặc xuất Excel.</li><li><b>Đồng bộ</b>: ở phòng Tin không có mạng thì xuất tệp ra USB, về nhà nhập vào bản trực tuyến để gộp. Khi có mạng, kết nối Google Drive để tự đồng bộ. Nhớ tải tệp sao lưu định kì.</li></ol>`,`<button class="btn pri" data-a="closeModal">Đã hiểu</button>`)}
 
 /* ===== Điều khiển ===== */
 function refresh(){if(U.screen==='app')renderApp();else if(U.screen==='welcome')renderWelcome();const d=$('#drawer');if(d&&U.mapSel!=null&&U.view==='map'&&!$('#modal'))seatDrawer(U.mapSel)}
@@ -3935,7 +3995,7 @@ const ACT={
  go:d=>{if(d.tab)U.setTab=d.tab;go(d.v)},
  setup:()=>setupWizard(),
  newLog:d=>newLog({cls:d.cls,b:d.b,p:d.p,date:d.date}),undoTkbFill:()=>undoTkbFill(),dismissTkbFill:()=>dismissTkbFill(),editLog:d=>editLog(d.id),delLog:d=>{closeModal();delLog(d.id)},
- lfSig:d=>{lfSync();if(d.v==='clear'){LF.sig='';renderLogForm()}else if(d.v==='default'){LF.sig='default';renderLogForm()}else{const keep=LF;sigPad((data,def)=>{LF=keep;if(def){setSetting('sig',data);LF.sig='default'}else LF.sig=data;renderLogForm()})}},
+ lfSig:d=>{lfSync();if(d.v==='clear'){LF.sig='';renderLogForm()}else if(d.v==='default'){LF.sig='default';renderLogForm()}else{const keep=LF;sigPad((data,def)=>{LF=keep;if(def){setSetting('sig',data);LF.sig='default'}else LF.sig=data;renderLogForm()},d.v==='upload'?'upload':'draw')}},
  lfShared:()=>{lfSync();const as=live('assets').filter(a=>!a.seat&&!a.retired);if(!as.length){toast('Chưa có thiết bị dùng chung trong sổ','alert','#ffc14d');return}LF.rows.push({seat:'_',aid:as[0].id,title:'',sev:'broken'});renderLogForm()},
  lfRowDel:d=>{lfSync();LF.rows.splice(+d.i,1);renderLogForm()},
  pickSeat:d=>pickSeat(d.n),
@@ -3950,7 +4010,7 @@ const ACT={
  invCat:d=>{U.invCat=U.invCat===d.v?'':d.v;renderView(true)},invSt:d=>{U.invSt=d.v;renderView(true)},
  printInv,xlsInv,rpLogs:d=>rpLogs(d.k),rpFix:d=>rpFix(d.k),rpSet:d=>{U.rpFrom=d.f;U.rpTo=d.t;renderView(true)},
  setTab:d=>{U.setTab=d.v;renderView(true)},
- sigSet:()=>sigPad(data=>{setSetting('sig',data);toast('Đã lưu chữ ký','pen');renderView(true)}),sigDel:()=>{setSetting('sig','');renderView(true)},
+ sigSet:()=>sigPad(data=>{setSetting('sig',data);toast('Đã lưu chữ ký','pen');renderView(true)},'draw',{noKeep:true}),sigUpload:()=>sigPad(data=>{setSetting('sig',data);toast('Đã lưu ảnh chữ ký làm chữ ký mặc định','pen');renderView(true)},'upload',{noKeep:true}),sigDel:()=>{setSetting('sig','');renderView(true)},
  addClasses:()=>{const l=parseClassRange($('#clsAdd').value);if(!l.length)return;l.forEach(n=>addClass(n));toast('Đã thêm '+l.length+' lớp','users');renderView(true)},
  delClass:async d=>{const c=get('classes',d.id);const n=live('logs').filter(l=>l.cls===d.id).length;if(!await confirmBox('Xoá lớp '+esc(c.name)+'?',n?`Lớp này có ${n} tiết trong sổ, các tiết vẫn được giữ.`:'Lớp sẽ bị xoá khỏi danh sách.','Xoá'))return;del('classes',d.id);renderView(true)},
  ttClear:async()=>{if(!await confirmBox('Xoá thời khoá biểu?','Toàn bộ ô trong thời khoá biểu sẽ trống.','Xoá'))return;S.tt.slots={};S.tt.mt=now();save();renderView(true)},
