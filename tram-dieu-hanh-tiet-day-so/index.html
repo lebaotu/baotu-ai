@@ -3596,11 +3596,27 @@ function applyDefaultGrid(){const n=+S.settings.seats||40;S.settings.cols=DEFAUL
 function seatOrder(){const n=+S.settings.seats||40;const o=S.settings.order;if(!Array.isArray(o)||o.length!==n)return defaultOrder(n);const set=new Set(o);if(set.size!==n||o.some(x=>x<1||x>n))return defaultOrder(n);return o.slice()}
 function swapSeats(a,b){a=+a;b=+b;if(!a||!b||a===b)return false;const o=seatOrder();const i=o.indexOf(a),j=o.indexOf(b);if(i<0||j<0)return false;[o[i],o[j]]=[o[j],o[i]];S.settings.order=o;S.settings.mt=now();save();return true}
 function resetLayout(){applyDefaultGrid();S.settings.mt=now();save()}
+const XG_PORTAL_OLD='https://lebaotu.github.io/tule-hnh/006-xuong-game-tri-thuc';
+const XG_PORTAL_NEW='https://lebaotu.github.io/tule-hnh/xuong-game-anh-sao';
+function rewriteXgPortal(s){s=String(s);return s.split(XG_PORTAL_OLD+'/').join(XG_PORTAL_NEW+'/').split(XG_PORTAL_OLD).join(XG_PORTAL_NEW)}
+/* Đổi cổng Xưởng game đã lưu (ghi chú, tệp đồng bộ, tuỳ chọn) sang link VIP mới, không xoá dữ liệu khác. */
+function migrateXgPortal(){if(!S)return false;let ch=false;
+ const walk=(obj,bump)=>{if(!obj||typeof obj!=='object')return;
+  for(const k of Object.keys(obj)){const v=obj[k];
+   if(typeof v==='string'&&v.includes(XG_PORTAL_OLD)){obj[k]=rewriteXgPortal(v);ch=true;if(bump)obj.mt=now()}
+   else if(Array.isArray(v)){v.forEach((x,i)=>{if(typeof x==='string'&&x.includes(XG_PORTAL_OLD)){v[i]=rewriteXgPortal(x);ch=true;if(bump)obj.mt=now()}else if(x&&typeof x==='object')walk(x,false)})}
+   else if(v&&typeof v==='object')walk(v,false)}}
+ if(S.settings)walk(S.settings,true);if(S.tt)walk(S.tt,true);
+ (typeof COLS!=='undefined'?COLS:['assets','issues','logs','events','classes']).forEach(col=>{const bag=S[col]||{};Object.keys(bag).forEach(id=>walk(bag[id],true))});
+ if(typeof DEV!=='undefined'&&DEV){const before=JSON.stringify(DEV);walk(DEV,false);if(JSON.stringify(DEV)!==before){ch=true;if(typeof saveDevice==='function')saveDevice()}}
+ return ch}
+
 function migrateRoom(){let ch=false;
  if((S.settings.seatCats||[]).includes('headset')){S.settings.seatCats=S.settings.seatCats.filter(k=>k!=='headset');live('assets').filter(a=>a.cat==='headset'&&a.seat&&(/^TN-/.test(a.code||'')||/^Tai nghe /i.test(a.name||''))&&!issuesOf(a.id,false).length).forEach(a=>del('assets',a.id));ch=true}
  if((S.settings.gridV||0)<LAYOUT_V){if((+S.settings.seats||40)===40)applyDefaultGrid();else S.settings.gridV=LAYOUT_V;ch=true}
- if(ch){S.settings.mt=now();save()}
- return ch}
+ const xg=migrateXgPortal();
+ if(ch){S.settings.mt=now();save()}else if(xg)save();
+ return ch||xg}
 
 /* ===== Trạng thái suy ra ===== */
 function issuesOf(aid,openOnly=true){return live('issues').filter(i=>i.aid===aid&&(!openOnly||i.status!=='done'))}
@@ -4272,7 +4288,7 @@ const TRAM_STEPS=[
 function tramLinked(){return !!(S&&S.settings&&(S.settings.mt||0)>0&&(S.settings.setup||live('classes').length>0))}
 function parseLessonName(s){s=String(s||'').trim();const m=s.match(/^Bài\s+([0-9]+[A-Za-z]?)\s*[:.]?\s*(.*)$/i);if(!m)return{no:'',title:s.replace(/\s*\((T\d+)\)\s*$/i,''),part:((s.match(/\((T\d+)\)\s*$/i)||[])[1]||'')};
  let title=m[2],part='';const pm=title.match(/\s*\((T\d+)\)\s*$/i);if(pm){part=pm[1].toUpperCase();title=title.slice(0,pm.index)}return{no:m[1].toUpperCase(),title:title.trim(),part}}
-function tramLinks(g,no){const q='?mon=tin-hoc&lop='+g+(no?'&bai='+encodeURIComponent(no):'');const kho=TRAM_WEB.tule+'004-kho-hoc-lieu-so/',xg=TRAM_WEB.tule+'006-xuong-game-tri-thuc/';
+function tramLinks(g,no){const q='?mon=tin-hoc&lop='+g+(no?'&bai='+encodeURIComponent(no):'');const kho=TRAM_WEB.tule+'004-kho-hoc-lieu-so/',xg=(typeof XG_PORTAL_NEW==='string'?XG_PORTAL_NEW:TRAM_WEB.tule+'xuong-game-anh-sao')+'/';
  const as=no&&ANHSAO_TIN[g]&&ANHSAO_TIN[g][no];
  return{kho:no?kho+q:kho,khoChoi:no?kho+q+'&xem=choi':'',vo:id=>xg+q+'&vo='+id,anhSao:as?TRAM_WEB.tule+'thu-vien-anh-sao/'+q:'',anhSaoTen:as?as[0]+' · '+as[1]:'',game:sl=>TRAM_WEB.baotu+sl+'/',hub:TRAM_WEB.baotu}}
 function tramYccd(g,no){const y=no&&LESSON_YCCD[g]&&LESSON_YCCD[g][no];return y?String(y).split(/;\s*/).map(x=>x.trim()).filter(Boolean):[]}
