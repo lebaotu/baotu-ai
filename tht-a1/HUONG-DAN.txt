@@ -5,3 +5,4 @@ Tác giả: Lê Bảo Tú — Giáo viên Tin học
 
 Mở file index.html bằng cách nhấp đúp.
 Giữ nguyên thư mục pyodide cạnh file để chấm Python khi không có mạng.
+Kho có 525 bài gốc. Mỗi bài là một thuật toán, không nhân cốt truyện.
