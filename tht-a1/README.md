@@ -1,10 +1,6 @@
 # Soạn đề Tin học trẻ bảng A1
 
-Phòng soạn đề luyện tập cho bảng A, cấp tiểu học.
+Trường Tiểu học Huỳnh Ngọc Huệ · 158 Hà Huy Tập, Phường Thanh Khê, Thành phố Đà Nẵng  
+Tác giả: Lê Bảo Tú — Giáo viên Tin học
 
-- Chọn mức Dễ / Trung bình / Nâng cao và khung phường, thành phố hoặc tỉnh.
-- Chạy và chấm Python ngay trên trang.
-- Đáp án Scratch là các dòng lệnh có thụt lề, để xem rồi gõ lại trong Scratch. Trang không chấm file .sb3.
-- Xuất PDF, Word và bộ test.
-
-Mở: https://lebaotu.github.io/baotu-ai/tht-a1/
+Trang này là một file `index.html`. File `tht-a1-offline.zip` là bản mang theo USB: giải nén rồi nhấp đúp `index.html`. Giữ thư mục `pyodide` cạnh file để chấm Python khi không có mạng.

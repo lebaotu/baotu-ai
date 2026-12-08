@@ -1,19 +1,36 @@
-/* Python trong trình duyệt — Pyodide. Mỗi test có hạn giờ do trang chính canh. */
+/* Python trong trình duyệt. Thử thư mục pyodide cạnh trang, rồi mới tới mạng. */
 let pyodide = null;
 
-async function boot() {
+function joinBase(base) {
+  return String(base).endsWith("/") ? String(base) : String(base) + "/";
+}
+
+async function boot(bases) {
   if (pyodide) return;
-  importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
-  pyodide = await loadPyodide({
-    indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/",
-  });
+  const own = new URL("./", self.location.href).href;
+  const list = [own].concat(bases || [], ["https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"]);
+  let last = "Không tải được Python";
+  const seen = new Set();
+  for (const raw of list) {
+    const base = joinBase(raw);
+    if (seen.has(base) || base.startsWith("blob:")) continue;
+    seen.add(base);
+    try {
+      importScripts(base + "pyodide.js");
+      pyodide = await loadPyodide({ indexURL: base });
+      return;
+    } catch (err) {
+      last = String(err && err.message ? err.message : err);
+    }
+  }
+  throw new Error(last);
 }
 
 self.onmessage = async (ev) => {
   const msg = ev.data || {};
   if (msg.type === "boot") {
     try {
-      await boot();
+      await boot(msg.bases || []);
       self.postMessage({ type: "ready" });
     } catch (err) {
       self.postMessage({ type: "boot-error", error: String(err && err.message ? err.message : err) });
@@ -22,7 +39,7 @@ self.onmessage = async (ev) => {
   }
   if (msg.type !== "run") return;
   try {
-    await boot();
+    await boot(msg.bases || []);
     pyodide.globals.set("USER_CODE", String(msg.code ?? ""));
     pyodide.globals.set("USER_INPUT", String(msg.input ?? ""));
     const output = pyodide.runPython(
@@ -42,10 +59,6 @@ self.onmessage = async (ev) => {
     );
     self.postMessage({ id: msg.id, output: String(output), error: null });
   } catch (err) {
-    self.postMessage({
-      id: msg.id,
-      output: "",
-      error: String(err && err.message ? err.message : err),
-    });
+    self.postMessage({ id: msg.id, output: "", error: String(err && err.message ? err.message : err) });
   }
 };
