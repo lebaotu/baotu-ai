@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sinh kho bài gốc: mỗi bài một thuật toán, không nhân câu chuyện."""
-import json, random, subprocess, textwrap
+import json, random, re, subprocess, textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -293,21 +293,7 @@ def shape_ts(sh):
     raise ValueError(sh)
 
 def story_of(p, index):
-    if p.get("story"):
-        return p["story"]
-    actor = ACTORS[index % len(ACTORS)]
-    place = PLACES[(index * 5 + 3) % len(PLACES)]
-    bits = [x.strip() for x in p["rule"].replace("?", ".").split(".") if x.strip()]
-    rules = [b + "." for b in bits[:4]]
-    if len(bits) > 4:
-        rules = [bits[0] + ".", bits[1] + ".", " ".join(bits[2:-1]) + ".", bits[-1] + "."]
-    openers = [
-        f"{actor} đang giải bài {p['title']} ở {place}.",
-        f"Ở {place}, {actor} gặp bài {p['title']}.",
-        f"{p['title']} là việc {actor} cần làm xong tại {place}.",
-        f"{actor} mở vở ở {place} và đọc đề {p['title']}.",
-    ]
-    return [openers[index % 4], *rules, f"Em hãy viết chương trình {p['ask']}."][:6]
+    return story_lines(p, index)
 
 def shape_limit(sh):
     k = sh[0]
@@ -491,6 +477,25 @@ print("PYCASES", len(out))
             bad_expect += 1
     if bad_expect:
         raise SystemExit(1)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from scratch_vm import ScratchFail, run_scratch
+    scratch_of = {c["id"]: c.get("scratch", "") for c in cases}
+    bad_sc = 0
+    for row in bundle:
+        src_sc = scratch_of.get(row["id"], "")
+        if not src_sc or str(row["output"]).startswith("PYERR"):
+            continue
+        try:
+            got = run_scratch(src_sc, row["input"])
+        except ScratchFail as exc:
+            got = "SCFAIL " + str(exc)
+        if got != str(row["output"]).strip():
+            bad_sc += 1
+            if bad_sc <= 25:
+                print("SCRATCH", row["id"], "got", got[:80], "want", str(row["output"])[:60])
+    print("SCRATCH_BAD", bad_sc, "of", len(bundle))
+    if bad_sc:
+        raise SystemExit(1)
     script = r'''
 import { solveGoc } from "CORE_TS";
 import { readFileSync } from "fs";
@@ -632,25 +637,107 @@ function doy(day: number, month: number): number {
   return s;
 }
 function traceGoc(id: string, input: string): string {
+  return "";
+}
+
+function joinDots(xs: string[], last: string): string {
+  if (xs.length === 0) return "";
+  if (xs.length === 1) return xs[0];
+  if (xs.length === 2) return xs[0] + " và " + xs[1];
+  return xs.slice(0, -1).join(", ") + " và " + xs[xs.length - 1];
+}
+
+function walkGoc(kind: string, input: string, output: string): string {
+  const raw = input.trim();
+  const lines = raw.split(/\n/).map((s) => s.trim()).filter(Boolean);
+  const out = output.trim();
+  const n0 = () => BigInt((lines[0] || "0").split(/\s+/)[0] || "0");
   try {
-    if (id === "den-long-trung-thu") {
-      const ps = input.trim().split(/\s+/).map(BigInt);
+    if (kind === "sum1") {
+      const n = Number(n0());
+      if (n <= 12) {
+        const xs: string[] = [];
+        for (let i = 1; i <= n; i++) xs.push(String(i));
+        return `Cộng lần lượt từ 1 đến ${n}: ${xs.join(" + ")}.`;
+      }
+      return `Cộng các số từ 1 đến ${n}. Số hạng đầu là 1, số hạng cuối là ${n}, có ${n} số hạng.`;
+    }
+    if (kind === "odds") {
+      const n = Number(n0());
+      const xs: string[] = [];
+      for (let i = 1; i <= n; i += 2) xs.push(String(i));
+      if (xs.length <= 12) return `Các ván lẻ không vượt quá ${n} là ${joinDots(xs, "")}. Cộng ${xs.join(" + ")}.`;
+      return `Chỉ cộng các số lẻ từ 1 đến ${xs[xs.length - 1]}. Có ${xs.length} số lẻ như thế.`;
+    }
+    if (kind === "evens") {
+      const n = Number(n0());
+      const xs: string[] = [];
+      for (let i = 2; i <= n; i += 2) xs.push(String(i));
+      if (!xs.length) return `Không có số chẵn nào không vượt quá ${n}.`;
+      if (xs.length <= 12) return `Các số chẵn không vượt quá ${n} là ${joinDots(xs, "")}. Cộng ${xs.join(" + ")}.`;
+      return `Cộng các số chẵn từ 2 đến ${xs[xs.length - 1]}. Có ${xs.length} số chẵn.`;
+    }
+    if (kind === "sq") {
+      const n = Number(n0());
+      if (n <= 8) {
+        const xs: string[] = [];
+        for (let i = 1; i <= n; i++) xs.push(`${i}×${i}`);
+        return `Bình phương từng số rồi cộng: ${xs.join(" + ")}.`;
+      }
+      return `Cộng bình phương của từng số từ 1 đến ${n}, bắt đầu từ 1×1 và kết thúc ở ${n}×${n}.`;
+    }
+    if (kind === "cube") {
+      const n = Number(n0());
+      if (n <= 6) {
+        const xs: string[] = [];
+        for (let i = 1; i <= n; i++) xs.push(`${i}×${i}×${i}`);
+        return `Lập phương từng số rồi cộng: ${xs.join(" + ")}.`;
+      }
+      return `Cộng lập phương của từng số từ 1 đến ${n}. Số đầu là 1×1×1, số cuối là ${n}×${n}×${n}.`;
+    }
+    if (kind === "fact") {
+      const n = Number(n0());
+      const xs: string[] = [];
+      for (let i = 1; i <= n; i++) xs.push(String(i));
+      return `Nhân lần lượt ${xs.join(" × ")}.`;
+    }
+    if (kind === "gcd") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
+      let a = ps[0] ?? 0n;
+      let b = ps[1] ?? 0n;
+      const bits: string[] = [];
+      let guard = 0;
+      while (b !== 0n && guard < 12) {
+        bits.push(`${a} chia ${b} dư ${a % b}`);
+        const t = a % b;
+        a = b;
+        b = t;
+        guard++;
+      }
+      return bits.length ? `Lần lượt lấy số dư: ${bits.join("; ")}. Ước chung lớn nhất là số khác 0 cuối cùng.` : `Một trong hai số là 0, ước chung chính là số còn lại.`;
+    }
+    if (kind === "lcm") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
+      return `Hai số là ${ps[0] ?? 0n} và ${ps[1] ?? 0n}. Tìm ước chung lớn nhất trước, rồi suy ra bội chung nhỏ nhất. Nếu một số là 0 thì bội chung là 0.`;
+    }
+    if (kind === "den") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
       const a = ps[0] ?? 0n;
       const c = ps[1] ?? 0n;
       const n = ps[2] ?? 0n;
-      if (n > 8n) return `Giữ chữ số hàng đơn vị, bắt đầu từ ${a} rồi nhân với ${c} đúng ${n} lần. `;
+      if (n > 8n) return `Giữ chữ số hàng đơn vị, bắt đầu từ ${a} rồi nhân với ${c} đúng ${n} lần.`;
       let x = a % 10n;
       const bits: string[] = [];
       for (let i = 0n; i < n; i++) {
         const prod = x * (c % 10n);
         const nxt = prod % 10n;
-        bits.push(`${x}×${c % 10n}=${prod} nên chữ số tạm là ${nxt}`);
+        bits.push(`${x}×${c % 10n}=${prod}, chữ số tạm là ${nxt}`);
         x = nxt;
       }
-      return `Bắt đầu từ ${a}, không bắt đầu từ 1. ` + bits.join(", ") + ". ";
+      return `Bắt đầu từ ${a}, không bắt đầu từ 1. ` + bits.join("; ") + ".";
     }
-    if (id === "lech-hai-nua") {
-      const s = input.trim();
+    if (kind === "lech") {
+      const s = raw;
       const h = Math.floor(s.length / 2);
       let trai = 0;
       let phai = 0;
@@ -658,35 +745,111 @@ function traceGoc(id: string, input: string): string {
       for (let i = s.length - h; i < s.length; i++) phai += Number(s[i]);
       const lon = Math.max(trai, phai);
       const nho = Math.min(trai, phai);
-      return `Tổng nửa trái là ${trai}, tổng nửa phải là ${phai}, lấy ${lon} trừ ${nho}. `;
+      return `Tổng nửa trái là ${trai}, tổng nửa phải là ${phai}. Lấy ${lon} trừ ${nho}.`;
     }
-    if (id === "vung-nghe-loa") {
-      const n = BigInt(input.trim().split(/\s+/)[0] || "0");
+    if (kind === "loa") {
+      const n = n0();
       const side = 2n * n + 1n;
-      return `Mỗi phía ${n} ô, cộng ô giữa, mỗi chiều có ${side} ô. Số ô là ${side}×${side}. `;
+      return `Mỗi phía có ${n} ô, cộng ô giữa nên mỗi chiều có ${side} ô. Vùng nghe là hình vuông cạnh ${side}.`;
     }
-    if (id === "bi-van-le") {
-      const n = BigInt(input.trim().split(/\s+/)[0] || "0");
-      const k = (n + 1n) / 2n;
-      return `Có ${k} ván lẻ, tổng điểm bằng ${k}×${k}. `;
-    }
-    if (id === "tong-ghe-mot-cot") {
-      const ps = input.trim().split(/\s+/).map(BigInt);
+    if (kind === "ghe") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
       const n = ps[0] ?? 0n;
       const m = ps[1] ?? 0n;
       const x = ps[2] ?? 0n;
-      return `Cột ${x} của bảng ${n} hàng ${m} cột, ghế đánh số từ 1 theo từng hàng. `;
+      const bits: string[] = [];
+      if (n <= 6n) {
+        for (let r = 0n; r < n; r++) bits.push(String(r * m + x));
+        return `Ghế trên cột ${x} của bảng ${n} hàng ${m} cột là ${bits.join(", ")}. Cộng các số đó.`;
+      }
+      return `Bảng có ${n} hàng, mỗi hàng ${m} ghế. Lấy ghế cột ${x} của từng hàng rồi cộng.`;
+    }
+    if (kind === "sbd") {
+      const n = Number(n0());
+      const show: number[] = [];
+      let x = 0;
+      while (show.length < n && x < n * 10 + 20) {
+        x++;
+        const d = x % 10;
+        if (d === 1 || d === 3 || d === 7 || d === 9) show.push(x);
+      }
+      if (n <= 8) return `Dãy số được phát bắt đầu ${show.join(", ")}. Số đứng thứ ${n} là ${out}.`;
+      return `Trong dãy chỉ nhận số tận cùng 1, 3, 7 hoặc 9, số đứng thứ ${n} là ${out}.`;
+    }
+    if (kind === "cam") {
+      const n = Number(n0());
+      const ok: string[] = [];
+      for (let d = 2; d <= 9; d++) if (n % d === 0) ok.push(String(d));
+      if (!ok.length) return `${n} quả không chia đều cho nhóm nào từ 2 đến 9 người.`;
+      return `${n} chia hết cho ${joinDots(ok, "")}. Nhóm đông nhất trong các số đó được chọn.`;
+    }
+    if (kind === "lien") {
+      return `Viết liền 123456789101112… rồi đếm từ trái, vị trí thứ ${raw} là chữ số ${out}.`;
+    }
+    if (kind === "haimau") {
+      return `Xâu màu là ${raw}. Xét từng đoạn liền nhau và chỉ đếm đoạn có đúng hai chữ khác nhau.`;
+    }
+    if (kind === "vong") {
+      const ps = raw.split(/\s+/).map(Number);
+      return `Có ${ps[0]} bạn đứng vòng, mỗi lượt đếm ${ps[1]} bạn còn lại rồi bạn đó rời vòng, cho đến khi còn một bạn.`;
+    }
+    if (kind === "clocknext" || kind === "clockprev" || kind === "clockadd" || kind === "clocksplit" || kind === "clock1") {
+      const ps = raw.split(/\s+/);
+      if (kind === "clocksplit") return `Đổi ${ps[0]} phút: cứ 60 phút thành một giờ, phần dư là phút.`;
+      if (kind === "clockadd") return `Mốc ${ps[0]} giờ ${ps[1]} phút, cộng thêm ${ps[2]} phút, rồi đổi lại giờ và phút trong cùng một ngày.`;
+      if (kind === "clocknext") return `Từ ${ps[0]} giờ ${ps[1]} phút, đi thêm đúng một phút. Nếu phút thành 60 thì sang giờ sau.`;
+      if (kind === "clockprev") return `Từ ${ps[0]} giờ ${ps[1]} phút, lùi đúng một phút. Nếu phút đang là 0 thì lùi sang giờ trước.`;
+      return `Đồng hồ chỉ ${ps[0]} giờ ${ps[1]} phút. Tính đúng quy tắc của đề với hai số này.`;
+    }
+    if (kind === "dates") {
+      const ps = raw.split(/\s+/);
+      return `Mốc đầu là ngày ${ps[0]} tháng ${ps[1]}, mốc sau là ngày ${ps[2]} tháng ${ps[3]}. Đổi cả hai ra số thứ tự trong năm không nhuận rồi so.`;
+    }
+    if (kind === "arrsum" || kind === "arrmax" || kind === "arrmin" || kind === "arr" || kind === "arrk") {
+      const head = lines[0] || "";
+      const row = lines[1] || "";
+      const xs = row.split(/\s+/).filter(Boolean);
+      const verb = kind === "arrsum" ? `Cộng ${xs.join(" + ")}` : kind === "arrmax" ? "Chọn số lớn nhất trong dãy" : kind === "arrmin" ? "Chọn số nhỏ nhất trong dãy" : "Duyệt dãy từ trái sang phải theo quy tắc của đề";
+      if (xs.length && xs.length <= 10 && kind !== "arr" && kind !== "arrk") return `Dãy là ${xs.join(", ")}. ${verb}.`;
+      if (xs.length) return `Dòng đầu là ${head}. Dãy có ${xs.length} số, bắt đầu bằng ${xs[0]} và kết thúc bằng ${xs[xs.length - 1]}. ${kind === "arr" || kind === "arrk" ? "Làm lần lượt từng số theo quy tắc của đề." : verb + "."}`;
+      return `Dữ liệu dãy là ${head}. Làm lần lượt theo quy tắc của đề.`;
+    }
+    if (kind === "digits" || kind === "nn") {
+      const n = lines[0] || raw;
+      return `Số đưa vào là ${n}. Tách hoặc tính từng bước với đúng số này, không đổi sang số khác.`;
+    }
+    if (kind === "ab" || kind === "abc") {
+      const ps = raw.split(/\s+/);
+      return `Các số trên dòng là ${ps.join(", ")}. Làm lần lượt từng phép theo quy tắc của đề.`;
+    }
+    if (kind === "strx") {
+      const shown = lines[lines.length - 1] || raw;
+      return `Xâu cần xét là "${shown}". Đi từ trái sang phải, áp dụng đúng điều kiện của đề.`;
+    }
+    if (kind === "mat") {
+      return `Bảng bắt đầu bằng dòng ${lines[0] || ""}. Duyệt từng ô theo thứ tự dòng rồi cột.`;
     }
   } catch {
-    return "";
+    return "Tính từng bước theo đúng số đã cho trong ví dụ.";
   }
-  return "";
+  const shown = raw.replace(/\n/g, " ");
+  return `Lấy đúng các số ${shown}. Tính từng bước theo quy tắc của đề, không bỏ số nào.`;
 }
+
 
 '''
 
+DROP_IDS = {
+    "so-mu-cua-nam", "dem-chu-so-le", "dem-so-le-day", "tong-so-le-day", "day-khong-giam",
+    "tong-vi-tri-chan", "dem-khac-ke-xau", "doan-xen-dai", "du-26-chu", "dem-uoc-chan",
+    "dem-toan-chu-le", "dem-chia-4-du-2", "dem-chia-6-du-1", "dem-chu-so-0-giua",
+    "dem-tong-chu-chia-ba", "tro-lay-mot-hai-ba", "tro-lay-toi-bon", "qua-duoc-tang",
+    "dem-o-le-tren-bang",
+}
+
 def emit():
     from collections import Counter
+    problems[:] = [p for p in problems if p["id"] not in DROP_IDS]
     balance()
     ids = [p["id"] for p in problems]
     titles = [p["title"] for p in problems]
@@ -696,6 +859,32 @@ def emit():
     dup_py = [p["id"] for p in problems if pys.count("".join(p["py"].split())) > 1]
     assert len(pys) == len(set(pys)), "trùng thuật toán " + str(dup_py[:12])
     scratch_bad = []
+    stems = {}
+    def take_stem(pid):
+        base = re.sub(r"[^A-Za-z0-9]", "", pid).upper()[:12] or "BAI"
+        stem = base
+        n = 2
+        while stem in stems:
+            stem = (base[:9] + str(n))[:12]
+            n += 1
+        stems[stem] = pid
+        return stem
+    story_bad = []
+    for i, p in enumerate(problems):
+        p["scratch"] = p["scratch"].replace("xoá", "xóa").replace("Xoá", "Xóa")
+        lines = story_of(p, i)
+        p["_story"] = lines
+        p["_yeu"] = yeu_cau(p, i)
+        p["_in"] = input_spec(p)
+        p["_out"] = output_spec(p)
+        p["_title"] = p["title"].upper() + " (" + take_stem(p["id"]) + ".PY)"
+        err = audit_lines(p, lines)
+        if err:
+            story_bad.append(p["id"] + ": " + ", ".join(err))
+    if story_bad:
+        print("STORY", len(story_bad))
+        print("\n".join(story_bad[:40]))
+        raise SystemExit(1)
     for p in problems:
         err = check_scratch_py(p["scratch"], p["id"])
         if err:
@@ -723,15 +912,22 @@ def emit():
     core = []
     core.append("// @ts-nocheck\n")
     core.append(TRACE_JS)
-    core.append("const IDEA: Record<string, string> = {\n")
+    core.append("const WALK: Record<string, string> = {\n")
     for p in problems:
-        core.append(f"  {json.dumps(p['id'])}: {json.dumps(p['rule'], ensure_ascii=False)},\n")
+        core.append(f"  {json.dumps(p['id'])}: {json.dumps(walk_kind(p))},\n")
+    core.append("};\n\n")
+    core.append("const RULE: Record<string, string> = {\n")
+    for p in problems:
+        rule = " ".join(_clean_rule(p))
+        core.append(f"  {json.dumps(p['id'])}: {json.dumps(rule, ensure_ascii=False)},\n")
     core.append("};\n\n")
     core.append("export function explainGoc(id: string, input: string, output: string): string {\n")
     core.append("  const data = input.trim().replace(/\\n/g, ' ');\n")
     core.append("  const result = output.trim().replace(/\\n/g, ' | ');\n")
-    core.append("  const extra = traceGoc(id, input);\n")
-    core.append("  return `${extra}${IDEA[id] ?? ''} Với dữ liệu ${data}, kết quả là ${result}.`;\n}\n\n")
+    core.append("  const walk = walkGoc(WALK[id] || 'gen', input, output);\n")
+    core.append("  const rule = (RULE[id] || '').trim();\n")
+    core.append("  const extra = rule ? rule : 'Giữ đúng quy tắc của đề, không đổi các số đã cho.';\n")
+    core.append("  return `${walk} ${extra} Với dữ liệu ${data}, kết quả là ${result}.`;\n}\n\n")
     core.append("export function solveGoc(id: string, input: string): string {\n  switch (id) {\n")
     molds = []
     molds.append('import { explainGoc, solveGoc } from "./goc-core";\n')
@@ -743,18 +939,18 @@ def emit():
             py += "\n"
         js = PRE_JS[p["mode"]] + "\n" + p["js"] + "\nreturn String(out);"
         core.append(f"    case {json.dumps(p['id'])}: {{\n{js}\n    }}\n")
-        story = story_of(p, i)
-        inp, outp = SPEC[p["mode"]]
+        story = p["_story"]
+        inp, outp = p["_in"], p["_out"]
         molds.append("  {\n")
         molds.append(f"    id: {json.dumps(p['id'])},\n")
         molds.append(f"    cat: {json.dumps(p['cat'])},\n")
         molds.append(f"    diff: {json.dumps(p['diff'])},\n")
         molds.append("    hard: 0,\n")
         molds.append(f"    vat: {json.dumps(p['id'])},\n")
-        molds.append(f"    goal: {json.dumps(p['ask'], ensure_ascii=False)},\n")
+        molds.append(f"    goal: {json.dumps(p['_yeu'], ensure_ascii=False)},\n")
         molds.append(f"    rule: {json.dumps(p['rule'], ensure_ascii=False)},\n")
-        molds.append(f"    idea: {json.dumps(p['rule'], ensure_ascii=False)},\n")
-        molds.append(f"    title: {json.dumps(p['title'], ensure_ascii=False)},\n")
+        molds.append(f"    idea: {json.dumps(p['ask'], ensure_ascii=False)},\n")
+        molds.append(f"    title: {json.dumps(p['_title'], ensure_ascii=False)},\n")
         molds.append(f"    story: {json.dumps(story, ensure_ascii=False)},\n")
         molds.append(f"    inputSpec: {json.dumps(inp, ensure_ascii=False)},\n")
         molds.append(f"    outputSpec: {json.dumps(outp, ensure_ascii=False)},\n")
@@ -764,7 +960,7 @@ def emit():
         molds.append(f"    python: {json.dumps(py, ensure_ascii=False)},\n")
         molds.append(f"    scratch: {json.dumps(p['scratch'], ensure_ascii=False)},\n")
         molds.append("  },\n")
-        cases.append({"id": p["id"], "py": py, "mode": p["mode"], "shape": p["shape"], "diff": p["diff"]})
+        cases.append({"id": p["id"], "py": py, "mode": p["mode"], "shape": p["shape"], "diff": p["diff"], "scratch": p["scratch"]})
     core.append("    default: return '0';\n  }\n}\n")
     molds.append("];\n")
     OUT_CORE.write_text("".join(core), encoding="utf-8")
@@ -777,7 +973,7 @@ def load(name):
     path = Path(__file__).resolve().parent / name
     exec(path.read_text(encoding="utf-8"), globals())
 
-for _name in ("goc_fill.py", "goc_doisong.py", "goc_dayso.py", "goc_xau.py", "goc_dem.py", "goc_mo.py", "goc_tham.py", "goc_hinh.py"):
+for _name in ("goc_van.py", "goc_fill.py", "goc_doisong.py", "goc_dayso.py", "goc_xau.py", "goc_dem.py", "goc_mo.py", "goc_tham.py", "goc_hinh.py", "goc_thay.py", "goc_sua.py", "goc_sua2.py"):
     load(_name)
 emit()
 

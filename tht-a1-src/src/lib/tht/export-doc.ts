@@ -130,6 +130,7 @@ function problemBody(p: Problem, withAnswer: boolean): string {
     : "";
   return `<h2>Bài ${p.index}. ${esc(p.title)} (${fmtPoint(p.points)} điểm)</h2>
     ${p.story.map((para) => `<p>${esc(para)}</p>`).join("")}
+    ${p.ask ? `<p><b>Yêu cầu:</b> ${esc(p.ask)}</p>` : ""}
     <p><b>Dữ liệu vào:</b> ${esc(p.inputSpec)}</p>
     <p><b>Kết quả:</b> ${esc(p.outputSpec)}</p>
     <p><b>Giới hạn:</b> ${p.constraints.map(esc).join(" ")}</p>
@@ -319,6 +320,7 @@ function docxDocument(exam: Exam, withAnswer: boolean): string {
     return [
       para(`Bài ${p.index}. ${p.title} (${fmtPoint(p.points)} điểm)`, { bold: true, keepNext: true }),
       ...p.story.map((line) => para(line)),
+      ...(p.ask ? [para(`Yêu cầu: ${p.ask}`)] : []),
       para(`Dữ liệu vào: ${p.inputSpec}`),
       para(`Kết quả: ${p.outputSpec}`),
       para(`Giới hạn: ${p.constraints.join(" ")}`),

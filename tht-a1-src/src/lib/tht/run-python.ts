@@ -53,10 +53,110 @@ export function pyodideBases(): string[] {
   return [local, "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"];
 }
 
+function isFilePage(): boolean {
+  return typeof location !== "undefined" && location.protocol === "file:";
+}
+
+type MainPy = {
+  runPython: (code: string) => string;
+  globals: { set: (key: string, value: string) => void };
+};
+
+let mainPy: MainPy | null = null;
+
+function injectScript(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.async = true;
+    el.onload = () => resolve();
+    el.onerror = () => reject(new Error(`Không tải được ${src}`));
+    document.head.appendChild(el);
+  });
+}
+
+function bytesFromB64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function bootPacked(onStatus?: (s: string) => void): Promise<void> {
+  const base = new URL("pyodide/", document.baseURI).href;
+  const packed = (window as unknown as { PYODIDE_FILES?: Record<string, string> }).PYODIDE_FILES;
+  if (!packed) throw new Error("Thiếu dữ liệu Python nhúng");
+  onStatus?.("Đang mở Python ngay trên trang, vì trình duyệt không cho Worker khi bấm đúp file.");
+  const orig = window.fetch.bind(window);
+  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    const name = url.split("/").pop()?.split("?")[0] ?? "";
+    const b64 = packed[name];
+    if (b64) {
+      const type = name.endsWith(".wasm")
+        ? "application/wasm"
+        : name.endsWith(".zip")
+          ? "application/zip"
+          : "application/json";
+      return Promise.resolve(new Response(bytesFromB64(b64), { status: 200, headers: { "Content-Type": type } }));
+    }
+    return orig(input, init);
+  }) as typeof window.fetch;
+  try {
+    await injectScript(base + "pyodide.js");
+    const loadPyodide = (window as unknown as { loadPyodide?: (opts: { indexURL: string }) => Promise<MainPy> }).loadPyodide;
+    if (!loadPyodide) throw new Error("Không có loadPyodide");
+    mainPy = await loadPyodide({ indexURL: base });
+    onStatus?.("Python đã sẵn sàng.");
+  } catch (err) {
+    window.fetch = orig;
+    mainPy = null;
+    throw err;
+  }
+}
+
+function runOnMain(code: string, input: string): RunResult {
+  const t0 = performance.now();
+  try {
+    mainPy!.globals.set("USER_CODE", code);
+    mainPy!.globals.set("USER_INPUT", input);
+    const output = mainPy!.runPython(
+      [
+        "import sys, io",
+        "sys.stdin = io.StringIO(USER_INPUT)",
+        "sys.stdout = io.StringIO()",
+        "_err = ''",
+        "try:",
+        "    exec(compile(USER_CODE, '<bai>', 'exec'), {'__name__': '__main__'})",
+        "except SystemExit:",
+        "    pass",
+        "except Exception as ex:",
+        "    _err = 'LỖI: ' + type(ex).__name__ + ': ' + str(ex)",
+        "sys.stdout.getvalue() + (('\\n' + _err) if _err else '')",
+      ].join("\n"),
+    );
+    return { output: String(output), error: null, tle: false, ms: Math.round(performance.now() - t0) };
+  } catch (err) {
+    return {
+      output: "",
+      error: String(err instanceof Error ? err.message : err),
+      tle: false,
+      ms: Math.round(performance.now() - t0),
+    };
+  }
+}
+
 function spawn(kind: "file" | "blob"): Worker {
-  if (kind === "file") return new Worker(new URL("pyodide/py-worker.js", document.baseURI));
-  const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" }));
-  return new Worker(url);
+  const blob = () => {
+    const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" }));
+    return new Worker(url);
+  };
+  if (kind === "blob" || isFilePage()) return blob();
+  try {
+    return new Worker(new URL("pyodide/py-worker.js", document.baseURI));
+  } catch {
+    return blob();
+  }
 }
 
 function bootWith(kind: "file" | "blob", onStatus?: (s: string) => void): Promise<void> {
@@ -123,10 +223,26 @@ export function stopPython() {
 export function ensurePython(onStatus?: (s: string) => void): Promise<void> {
   if (!booted) {
     const my = epoch;
-    booted = bootWith("file", onStatus).catch(() => {
-      if (my !== epoch) throw new Error("Đã dừng");
-      return bootWith("blob", onStatus);
-    });
+    const start = async () => {
+      if (isFilePage()) {
+        try {
+          await injectScript(new URL("pyodide/boot-data.js", document.baseURI).href);
+        } catch {
+          /* không có gói nhúng thì dùng Worker dạng Blob và mạng */
+        }
+        const packed = (window as unknown as { PYODIDE_FILES?: unknown }).PYODIDE_FILES;
+        if (packed) return bootPacked(onStatus);
+        onStatus?.("Mở bằng file. Đang tải Python từ mạng bằng Worker dạng Blob.");
+        return bootWith("blob", onStatus);
+      }
+      try {
+        return await bootWith("file", onStatus);
+      } catch {
+        if (my !== epoch) throw new Error("Đã dừng");
+        return bootWith("blob", onStatus);
+      }
+    };
+    booted = start();
     void booted.catch(() => {
       if (my === epoch) booted = null;
     });
@@ -135,8 +251,16 @@ export function ensurePython(onStatus?: (s: string) => void): Promise<void> {
 }
 
 export function runPython(code: string, input: string, timeoutMs: number): Promise<RunResult> {
-  const w = worker ?? spawn("file");
-  worker = w;
+  if (mainPy) return Promise.resolve(runOnMain(code, input));
+  let w = worker;
+  if (!w) {
+    try {
+      w = spawn(isFilePage() ? "blob" : "file");
+    } catch {
+      w = spawn("blob");
+    }
+    worker = w;
+  }
   const id = ++seq;
   const t0 = performance.now();
   return new Promise((resolve) => {

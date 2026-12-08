@@ -24,6 +24,19 @@ def sc_s(init, inner, say="Tong"):
         f"nói ({say})",
     )
 
+def ma_lines(dots=0, src="ch"):
+    p = "." * dots
+    return [
+        f"{p}đặt ma thành (0)",
+        f"{p}đặt j thành (1)",
+        f"{p}lặp lại (26) lần",
+        f"{p}.nếu (({src}) = (chữ thứ (j) của [abcdefghijklmnopqrstuvwxyz])) thì",
+        f"{p}..đặt ma thành (j)",
+        f"{p}.(hết nếu)",
+        f"{p}.thay đổi j một lượng (1)",
+        f"{p}(hết lặp)",
+    ]
+
 AM = "((((ch) = [a]) hoặc ((ch) = [e])) hoặc (((ch) = [i]) hoặc (((ch) = [o]) hoặc ((ch) = [u]))))"
 
 X("do-dai-xau", "de", "Độ dài xâu",
@@ -631,36 +644,70 @@ X("ma-chu-dau", "de", "Mã chữ đầu",
   "print(ord(s[0]) - 96)",
   "const out = BigInt(s.charCodeAt(0) - 96);",
   B("hỏi [Nhập xâu] và đợi", "đặt s thành (trả lời)", "đặt ch thành (chữ thứ (1) của (s))",
-    "nói ((ch) - (96))"))
+    *ma_lines(0),
+    "nói (ma)"))
 
-X("ma-chu-cuoi", "de", "Mã chữ cuối",
-  "In mã của chữ cuối, với a là 1 và z là 26.",
-  "cho biết mã chữ cuối", "str", S,
-  "print(ord(s[-1]) - 96)",
-  "const out = BigInt(s.charCodeAt(s.length - 1) - 96);",
-  B("hỏi [Nhập xâu] và đợi", "đặt s thành (trả lời)", "đặt ch thành (chữ thứ (độ dài của (s)) của (s))",
-    "nói ((ch) - (96))"))
+X("vi-tri-chu-lap", "de", "Vị trí chữ lặp",
+  "Đi từ trái sang phải, nhớ các chữ đã gặp. Dừng ở chữ đầu tiên đã từng xuất hiện trước đó. In vị trí đó tính từ 1. Nếu không chữ nào lặp thì in 0.",
+  "cho biết vị trí chữ lặp đầu tiên", "str", S,
+  "ans = 0\nseen = ''\nfor i, ch in enumerate(s):\n    if ch in seen:\n        ans = i + 1\n        break\n    seen += ch\nprint(ans)",
+  "let ans = 0n; let seen = ''; for (let i = 0; i < s.length; i++) { if (seen.includes(s[i])) { ans = BigInt(i + 1); break; } seen += s[i]; } const out = ans;",
+  B("hỏi [Nhập xâu] và đợi", "đặt s thành (trả lời)",
+    "đặt Tong thành (0)", "đặt seen thành []", "đặt thay thành (0)", "đặt i thành (1)",
+    "lặp lại (độ dài của (s)) lần",
+    ".đặt ch thành (chữ thứ (i) của (s))",
+    ".đặt co thành (0)", ".đặt t thành (1)",
+    ".lặp lại (độ dài của (seen)) lần",
+    "..nếu ((chữ thứ (t) của (seen)) = (ch)) thì", "...đặt co thành (1)", "..(hết nếu)",
+    "..thay đổi t một lượng (1)",
+    ".(hết lặp)",
+    ".nếu (((thay) = (0)) và ((co) = (1))) thì", "..đặt Tong thành (i)", "..đặt thay thành (1)", ".(hết nếu)",
+    ".nếu (((thay) = (0)) và ((co) = (0))) thì", "..đặt seen thành (nối (seen) và (ch))", ".(hết nếu)",
+    ".thay đổi i một lượng (1)",
+    "(hết lặp)",
+    "nói (Tong)"))
 
 X("ma-chu-lon", "de", "Mã chữ lớn",
   "Tìm chữ đứng sau cùng trong bảng chữ cái rồi đổi thành mã, a là 1 và z là 26.",
   "cho biết mã chữ lớn nhất", "str", S,
   "print(ord(max(s)) - 96)",
   "let best = s[0]; for (const ch of s) if (ch > best) best = ch; const out = BigInt(best.charCodeAt(0) - 96);",
-  sc_s(["đặt best thành (chữ thứ (1) của (s))"], [".nếu ((ch) > (best)) thì", "..đặt best thành (ch)", ".(hết nếu)"], "((best) - (96))"))
+  B("hỏi [Nhập xâu] và đợi", "đặt s thành (trả lời)",
+    "đặt best thành (chữ thứ (1) của (s))", "đặt i thành (1)",
+    "lặp lại (độ dài của (s)) lần",
+    ".đặt ch thành (chữ thứ (i) của (s))",
+    ".nếu ((ch) > (best)) thì", "..đặt best thành (ch)", ".(hết nếu)",
+    ".thay đổi i một lượng (1)",
+    "(hết lặp)",
+    "đặt ch thành (best)",
+    *ma_lines(0),
+    "nói (ma)"))
 
 X("ma-chu-nho", "de", "Mã chữ nhỏ",
   "Tìm chữ đứng trước cùng trong bảng chữ cái rồi đổi thành mã, a là 1.",
   "cho biết mã chữ nhỏ nhất", "str", S,
   "print(ord(min(s)) - 96)",
   "let best = s[0]; for (const ch of s) if (ch < best) best = ch; const out = BigInt(best.charCodeAt(0) - 96);",
-  sc_s(["đặt best thành (chữ thứ (1) của (s))"], [".nếu ((ch) < (best)) thì", "..đặt best thành (ch)", ".(hết nếu)"], "((best) - (96))"))
+  B("hỏi [Nhập xâu] và đợi", "đặt s thành (trả lời)",
+    "đặt best thành (chữ thứ (1) của (s))", "đặt i thành (1)",
+    "lặp lại (độ dài của (s)) lần",
+    ".đặt ch thành (chữ thứ (i) của (s))",
+    ".nếu ((ch) < (best)) thì", "..đặt best thành (ch)", ".(hết nếu)",
+    ".thay đổi i một lượng (1)",
+    "(hết lặp)",
+    "đặt ch thành (best)",
+    *ma_lines(0),
+    "nói (ma)"))
 
 X("tong-ma-chu", "tb", "Tổng mã chữ",
   "Cộng mã của mọi chữ, với a là 1 và z là 26.",
   "tính tổng mã các chữ", "str", S,
   "print(sum(ord(ch) - 96 for ch in s))",
   "let c = 0n; for (const ch of s) c += BigInt(ch.charCodeAt(0) - 96); const out = c;",
-  sc_s(["đặt Tong thành (0)"], [".thay đổi Tong một lượng ((ch) - (96))"]))
+  sc_s(["đặt Tong thành (0)"], [
+      *ma_lines(1),
+      ".thay đổi Tong một lượng (ma)",
+  ]))
 
 X("dem-chu-sau-m", "de", "Chữ sau m",
   "Đếm số chữ đứng sau m trong bảng chữ cái, tức là từ n đến z.",
@@ -688,12 +735,15 @@ X("buoc-chu-lon", "tb", "Bước chữ lớn",
   "best = 0\nfor i in range(1, len(s)):\n    d = abs(ord(s[i]) - ord(s[i - 1]))\n    if d > best:\n        best = d\nprint(best)",
   "let best = 0n; for (let i = 1; i < s.length; i++) { const x = s.charCodeAt(i); const y = s.charCodeAt(i - 1); const d = BigInt(x > y ? x - y : y - x); if (d > best) best = d; } const out = best;",
   sc_s(["đặt best thành (0)", "đặt pre thành (0)", "đặt seen thành (0)"], [
+      *ma_lines(1),
       ".nếu ((seen) = (1)) thì",
-      "..đặt d thành (0)", "..nếu ((ch) > (pre)) thì", "...đặt d thành ((ch) - (pre))", "..(hết nếu)",
-      "..nếu ((pre) > (ch)) thì", "...đặt d thành ((pre) - (ch))", "..(hết nếu)",
+      "..đặt d thành (0)",
+      "..nếu ((ma) > (pre)) thì", "...đặt d thành ((ma) - (pre))", "..(hết nếu)",
+      "..nếu ((pre) > (ma)) thì", "...đặt d thành ((pre) - (ma))", "..(hết nếu)",
       "..nếu ((d) > (best)) thì", "...đặt best thành (d)", "..(hết nếu)",
       ".(hết nếu)",
-      ".đặt pre thành (ch)", ".đặt seen thành (1)",
+      ".đặt pre thành (ma)",
+      ".đặt seen thành (1)",
   ], "best"))
 
 X("tong-buoc-chu", "tb", "Tổng bước chữ",
@@ -702,11 +752,13 @@ X("tong-buoc-chu", "tb", "Tổng bước chữ",
   "sstep = 0\nfor i in range(1, len(s)):\n    sstep += abs(ord(s[i]) - ord(s[i - 1]))\nprint(sstep)",
   "let sstep = 0n; for (let i = 1; i < s.length; i++) { const x = s.charCodeAt(i); const y = s.charCodeAt(i - 1); sstep += BigInt(x > y ? x - y : y - x); } const out = sstep;",
   sc_s(["đặt Tong thành (0)", "đặt pre thành (0)", "đặt seen thành (0)"], [
+      *ma_lines(1),
       ".nếu ((seen) = (1)) thì",
-      "..nếu ((ch) > (pre)) thì", "...thay đổi Tong một lượng ((ch) - (pre))", "..(hết nếu)",
-      "..nếu ((pre) > (ch)) thì", "...thay đổi Tong một lượng ((pre) - (ch))", "..(hết nếu)",
+      "..nếu ((ma) > (pre)) thì", "...thay đổi Tong một lượng ((ma) - (pre))", "..(hết nếu)",
+      "..nếu ((pre) > (ma)) thì", "...thay đổi Tong một lượng ((pre) - (ma))", "..(hết nếu)",
       ".(hết nếu)",
-      ".đặt pre thành (ch)", ".đặt seen thành (1)",
+      ".đặt pre thành (ma)",
+      ".đặt seen thành (1)",
   ]))
 
 X("bo-ba-tang-chu", "tb", "Bộ ba chữ tăng",

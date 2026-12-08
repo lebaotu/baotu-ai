@@ -271,7 +271,7 @@ addn("buoc-collatz", "tb", "Bước về một",
      "đếm số bước đưa n về 1", N5,
      "c = 0\nx = n\nwhile x > 1:\n    x = x // 2 if x % 2 == 0 else 3 * x + 1\n    c += 1\nprint(c)",
      "let c = 0n; let x = n; while (x > 1n) { x = x % 2n === 0n ? x / 2n : 3n * x + 1n; c++; } const out = c;",
-     B("hỏi [Nhập n] và đợi", "đặt n thành (trả lời)", "đặt Tong thành (0)", "lặp lại cho đến khi ((n) < (2))", ".nếu (((n) chia lấy dư (2)) = (0)) thì", "..đặt n thành (làm tròn xuống ((n) / (2)))", ".(hết nếu)", ".nếu không (((n) chia lấy dư (2)) = (0)) thì", "..đặt n thành ((((3) * (n)) + (1)))", ".(hết nếu)", ".thay đổi Tong một lượng (1)", "(hết lặp)", "nói (Tong)"))
+     B("hỏi [Nhập n] và đợi", "đặt n thành (trả lời)", "đặt Tong thành (0)", "lặp lại cho đến khi ((n) < (2))", ".đặt chan thành ((n) chia lấy dư (2))", ".nếu ((chan) = (0)) thì", "..đặt n thành (làm tròn xuống ((n) / (2)))", ".(hết nếu)", ".nếu ((chan) = (1)) thì", "..đặt n thành ((((3) * (n)) + (1)))", ".(hết nếu)", ".thay đổi Tong một lượng (1)", "(hết lặp)", "nói (Tong)"))
 
 addn("tong-uoc", "tb", "Tổng các ước",
      "Cộng mọi ước dương của n, kể cả 1 và chính n.",

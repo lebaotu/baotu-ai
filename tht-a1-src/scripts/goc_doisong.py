@@ -25,6 +25,23 @@ def abc(*rest):
 def nn(*rest):
     return ("hỏi [Nhập n] và đợi", "đặt n thành (trả lời)", *rest)
 
+def md_fill():
+    days = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    lines = ["xóa hết các mục của [Md]"]
+    for d in days:
+        lines.append(f"thêm ({d}) vào cuối [Md]")
+    return lines
+
+def doy_of(day, month, out):
+    return [
+        f"đặt {out} thành ({day})",
+        "đặt i thành (1)",
+        f"lặp lại (({month}) - (1)) lần",
+        f".thay đổi {out} một lượng (mục (i) của [Md])",
+        ".thay đổi i một lượng (1)",
+        "(hết lặp)",
+    ]
+
 D("phut-trong-ngay", "de", "Phút trong ngày",
   "Đồng hồ ở cổng trường chỉ giờ h và phút m. Tính số phút đã trôi từ lúc 0 giờ.",
   "tính số phút từ lúc 0 giờ", "hm", HM, "print(h * 60 + m)", "const out = h * 60n + m;",
@@ -68,14 +85,14 @@ D("phut-ke-tiep", "tb", "Phút kế tiếp",
   "cho biết giờ và phút sau một phút", "hm", HM,
   "print((h + 1) % 24, 0) if m + 1 == 60 else print(h, m + 1)",
   "const out = m + 1n === 60n ? String((h + 1n) % 24n) + ' 0' : String(h) + ' ' + String(m + 1n);",
-  *hm("nếu ((m) = (59)) thì", ".nói (nối (((h) + (1)) chia lấy dư (24)) và (0))", "(hết nếu)", "nếu không ((m) = (59)) thì", ".nói (nối (h) và ((m) + (1)))", "(hết nếu)"))
+  *hm("nếu ((m) = (59)) thì", ".nói (nối (nối (((h) + (1)) chia lấy dư (24)) và [ ]) và (0))", "(hết nếu)", "nếu không ((m) = (59)) thì", ".nói (nối (nối (h) và [ ]) và ((m) + (1)))", "(hết nếu)"))
 
 D("phut-lien-truoc", "tb", "Phút liền trước",
   "Lùi đồng hồ một phút. Nếu phút đang là 0 thì lùi một giờ và phút thành 59. Nếu đang 0 giờ 0 phút thì về 23 giờ 59 phút.",
   "cho biết giờ và phút trước đó một phút", "hm", HM,
   "print(h, m - 1) if m > 0 else (print(h - 1, 59) if h > 0 else print(23, 59))",
   "const out = m > 0n ? String(h) + ' ' + String(m - 1n) : h > 0n ? String(h - 1n) + ' 59' : '23 59';",
-  *hm("nếu ((m) > (0)) thì", ".nói (nối (h) và ((m) - (1)))", "(hết nếu)", "nếu (((m) = (0)) và ((h) > (0))) thì", ".nói (nối ((h) - (1)) và (59))", "(hết nếu)", "nếu (((m) = (0)) và ((h) = (0))) thì", ".nói (nối (23) và (59))", "(hết nếu)"))
+  *hm("nếu ((m) > (0)) thì", ".nói (nối (nối (h) và [ ]) và ((m) - (1)))", "(hết nếu)", "nếu (((m) = (0)) và ((h) > (0))) thì", ".nói (nối (nối ((h) - (1)) và [ ]) và (59))", "(hết nếu)", "nếu (((m) = (0)) và ((h) = (0))) thì", ".nói (nối (nối (23) và [ ]) và (59))", "(hết nếu)"))
 
 D("cong-phut-trong-ngay", "tb", "Cộng phút trong ngày",
   "Lấy giờ h phút m rồi cộng thêm k phút. Nếu qua nửa đêm thì chỉ giữ giờ trong cùng một ngày, từ 0 đến 23.",
@@ -84,14 +101,14 @@ D("cong-phut-trong-ngay", "tb", "Cộng phút trong ngày",
   "const total = (h * 60n + m + k) % (24n * 60n); const out = String(total / 60n) + ' ' + String(total % 60n);",
   "hỏi [Nhập giờ] và đợi", "đặt h thành (trả lời)", "hỏi [Nhập phút] và đợi", "đặt m thành (trả lời)", "hỏi [Nhập số phút] và đợi", "đặt k thành (trả lời)",
   "đặt tong thành ((((h) * (60)) + (m)) + (k))", "đặt tong thành ((tong) chia lấy dư (1440))",
-  "nói (nối (làm tròn xuống ((tong) / (60))) và ((tong) chia lấy dư (60)))")
+  "nói (nối (nối (làm tròn xuống ((tong) / (60))) và [ ]) và ((tong) chia lấy dư (60)))")
 
 D("gio-phut-tu-phut", "de", "Đổi phút ra giờ",
   "Có n phút cần đổi thành giờ và phút lẻ. Một giờ có 60 phút.",
   "đổi n phút thành giờ và phút", "n", N0,
   "print(n // 60, n % 60)",
   "const out = String(n / 60n) + ' ' + String(n % 60n);",
-  *nn("nói (nối (làm tròn xuống ((n) / (60))) và ((n) chia lấy dư (60)))"))
+  *nn("nói (nối (nối (làm tròn xuống ((n) / (60))) và [ ]) và ((n) chia lấy dư (60)))"))
 
 D("dem-o-lai", "de", "Đêm ở lại",
   "Bạn ở lại từ ngày d1 tháng m1 đến ngày d2 tháng m2 trong năm không nhuận. Số đêm bằng số ngày lịch trừ đi.",
@@ -100,8 +117,10 @@ D("dem-o-lai", "de", "Đêm ở lại",
   "const out = BigInt(doy(d2, m2) - doy(d1, m1));",
   "hỏi [Ngày đầu] và đợi", "đặt d1 thành (trả lời)", "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)",
   "hỏi [Ngày sau] và đợi", "đặt d2 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
-  "đặt A thành (d1)", "đặt i thành (1)", "lặp lại ((m1) - (1)) lần", ".thay đổi A một lượng (31)", ".thay đổi i một lượng (1)", "(hết lặp)",
-  "đặt B thành (d2)", "nói ((B) - (A))")
+  *md_fill(),
+  *doy_of("d1", "m1", "A"),
+  *doy_of("d2", "m2", "B"),
+  "nói ((B) - (A))")
 
 D("ngay-ca-hai-dau", "de", "Ngày tính cả hai đầu",
   "Đếm số ngày lịch từ mốc đầu đến mốc sau, tính cả hai ngày. Hai mốc cùng ngày thì kết quả là 1.",
@@ -110,32 +129,40 @@ D("ngay-ca-hai-dau", "de", "Ngày tính cả hai đầu",
   "const out = BigInt(doy(d2, m2) - doy(d1, m1) + 1);",
   "hỏi [Ngày đầu] và đợi", "đặt d1 thành (trả lời)", "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)",
   "hỏi [Ngày sau] và đợi", "đặt d2 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
-  "nói (((d2) - (d1)) + (1))")
+  *md_fill(),
+  *doy_of("d1", "m1", "A"),
+  *doy_of("d2", "m2", "B"),
+  "nói (((B) - (A)) + (1))")
 
 D("ngay-thu-trong-nam", "de", "Ngày thứ trong năm",
   "Mốc đầu chỉ để biết chuyến đi không quay ngược lịch. Kết quả là ngày thứ bao nhiêu trong năm của mốc sau.",
   "tính ngày thứ trong năm của mốc sau", "dates", DAT,
   "md = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\ns = d2\nfor i in range(1, m2):\n    s += md[i]\nprint(s)",
   "const out = BigInt(doy(d2, m2));",
-  "hỏi [Ngày] và đợi", "đặt d thành (trả lời)", "hỏi [Tháng] và đợi", "đặt m thành (trả lời)",
-  "hỏi [Bỏ ngày] và đợi", "đặt x thành (trả lời)", "hỏi [Bỏ tháng] và đợi", "đặt y thành (trả lời)",
-  "nói (d)")
+  "hỏi [Ngày đầu] và đợi", "đặt d1 thành (trả lời)", "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)",
+  "hỏi [Ngày sau] và đợi", "đặt d2 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
+  *md_fill(),
+  *doy_of("d2", "m2", "B"),
+  "nói (B)")
 
 D("ngay-con-trong-nam", "de", "Ngày còn trong năm",
   "Năm không nhuận có 365 ngày. Tính số ngày còn lại sau mốc sau, không tính chính ngày đó.",
   "tính số ngày còn lại sau mốc sau", "dates", DAT,
   "md = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\ns = d2\nfor i in range(1, m2):\n    s += md[i]\nprint(365 - s)",
   "const out = BigInt(365 - doy(d2, m2));",
-  "hỏi [Ngày] và đợi", "đặt d thành (trả lời)", "hỏi [Tháng] và đợi", "đặt m thành (trả lời)",
-  "hỏi [Bỏ] và đợi", "đặt x thành (trả lời)", "hỏi [Bỏ tháng] và đợi", "đặt y thành (trả lời)",
-  "nói ((365) - (d))")
+  "hỏi [Ngày đầu] và đợi", "đặt d1 thành (trả lời)", "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)",
+  "hỏi [Ngày sau] và đợi", "đặt d2 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
+  *md_fill(),
+  *doy_of("d2", "m2", "B"),
+  "nói ((365) - (B))")
 
 D("cung-mot-thang", "de", "Cùng một tháng",
   "Hai mốc lịch được ghi đủ ngày và tháng. In 1 nếu hai mốc cùng tháng, in 0 nếu khác tháng.",
   "cho biết hai mốc có cùng tháng hay không", "dates", DAT,
   "print(1 if m1 == m2 else 0)",
   "const out = m1 === m2 ? 1 : 0;",
-  "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
+  "hỏi [Ngày đầu] và đợi", "đặt d1 thành (trả lời)", "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)",
+  "hỏi [Ngày sau] và đợi", "đặt d2 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
   "đặt kq thành (0)", "nếu ((m1) = (m2)) thì", ".đặt kq thành (1)", "(hết nếu)", "nói (kq)")
 
 D("so-thang-di-qua", "de", "Số tháng đi qua",
@@ -143,7 +170,8 @@ D("so-thang-di-qua", "de", "Số tháng đi qua",
   "tính hiệu tháng của hai mốc", "dates", DAT,
   "print(m2 - m1)",
   "const out = BigInt(m2 - m1);",
-  "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
+  "hỏi [Ngày đầu] và đợi", "đặt d1 thành (trả lời)", "hỏi [Tháng đầu] và đợi", "đặt m1 thành (trả lời)",
+  "hỏi [Ngày sau] và đợi", "đặt d2 thành (trả lời)", "hỏi [Tháng sau] và đợi", "đặt m2 thành (trả lời)",
   "nói ((m2) - (m1))")
 
 D("thang-ba-muoi-mot", "tb", "Tháng ba mươi mốt ngày",
@@ -168,7 +196,27 @@ D("thu-cua-ngay", "tb", "Thứ của một ngày",
   "tính thứ của ngày đó", "abc", ABC,
   "md = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\nif b < 1 or b > 12 or a < 1 or a > md[b]:\n    print(0)\nelse:\n    s = a\n    for i in range(1, b):\n        s += md[i]\n    print((c + s - 1) % 7)",
   "const md = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; const day = Number(a); const month = Number(b); const w = Number(c); let out = 0n; if (month >= 1 && month <= 12 && day >= 1 && day <= md[month]) { let s = day; for (let i = 1; i < month; i++) s += md[i]; out = BigInt((w + s - 1) % 7); }",
-  *abc("nói ((c) chia lấy dư (7))"))
+  *abc(
+      *md_fill(),
+      "đặt kq thành (0)",
+      "đặt hop thành (0)",
+      "nếu ((((b) > (0)) và ((b) < (13))) và ((a) > (0))) thì",
+      ".đặt mdlen thành (mục (b) của [Md])",
+      ".nếu ((a) < ((mdlen) + (1))) thì",
+      "..đặt hop thành (1)",
+      ".(hết nếu)",
+      "(hết nếu)",
+      "nếu ((hop) = (1)) thì",
+      ".đặt s thành (a)",
+      ".đặt i thành (1)",
+      ".lặp lại ((b) - (1)) lần",
+      "..thay đổi s một lượng (mục (i) của [Md])",
+      "..thay đổi i một lượng (1)",
+      ".(hết lặp)",
+      ".đặt kq thành ((((c) + (s)) - (1)) chia lấy dư (7))",
+      "(hết nếu)",
+      "nói (kq)",
+  ))
 
 D("so-tiet-giua-hai-gio", "tb", "Số tiết giữa hai giờ",
   "Mỗi tiết dài 45 phút. Mốc giờ chỉ hợp lệ khi giờ không quá 23 và phút không quá 59. Nếu mốc sau đứng trước mốc đầu, hoặc giờ không hợp lệ, thì in 0.",

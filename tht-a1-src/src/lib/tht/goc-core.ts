@@ -1,5 +1,5 @@
-
 // @ts-nocheck
+
 function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
   let r = 1n;
   base %= mod;
@@ -17,25 +17,107 @@ function doy(day: number, month: number): number {
   return s;
 }
 function traceGoc(id: string, input: string): string {
+  return "";
+}
+
+function joinDots(xs: string[], last: string): string {
+  if (xs.length === 0) return "";
+  if (xs.length === 1) return xs[0];
+  if (xs.length === 2) return xs[0] + " và " + xs[1];
+  return xs.slice(0, -1).join(", ") + " và " + xs[xs.length - 1];
+}
+
+function walkGoc(kind: string, input: string, output: string): string {
+  const raw = input.trim();
+  const lines = raw.split(/\n/).map((s) => s.trim()).filter(Boolean);
+  const out = output.trim();
+  const n0 = () => BigInt((lines[0] || "0").split(/\s+/)[0] || "0");
   try {
-    if (id === "den-long-trung-thu") {
-      const ps = input.trim().split(/\s+/).map(BigInt);
+    if (kind === "sum1") {
+      const n = Number(n0());
+      if (n <= 12) {
+        const xs: string[] = [];
+        for (let i = 1; i <= n; i++) xs.push(String(i));
+        return `Cộng lần lượt từ 1 đến ${n}: ${xs.join(" + ")}.`;
+      }
+      return `Cộng các số từ 1 đến ${n}. Số hạng đầu là 1, số hạng cuối là ${n}, có ${n} số hạng.`;
+    }
+    if (kind === "odds") {
+      const n = Number(n0());
+      const xs: string[] = [];
+      for (let i = 1; i <= n; i += 2) xs.push(String(i));
+      if (xs.length <= 12) return `Các ván lẻ không vượt quá ${n} là ${joinDots(xs, "")}. Cộng ${xs.join(" + ")}.`;
+      return `Chỉ cộng các số lẻ từ 1 đến ${xs[xs.length - 1]}. Có ${xs.length} số lẻ như thế.`;
+    }
+    if (kind === "evens") {
+      const n = Number(n0());
+      const xs: string[] = [];
+      for (let i = 2; i <= n; i += 2) xs.push(String(i));
+      if (!xs.length) return `Không có số chẵn nào không vượt quá ${n}.`;
+      if (xs.length <= 12) return `Các số chẵn không vượt quá ${n} là ${joinDots(xs, "")}. Cộng ${xs.join(" + ")}.`;
+      return `Cộng các số chẵn từ 2 đến ${xs[xs.length - 1]}. Có ${xs.length} số chẵn.`;
+    }
+    if (kind === "sq") {
+      const n = Number(n0());
+      if (n <= 8) {
+        const xs: string[] = [];
+        for (let i = 1; i <= n; i++) xs.push(`${i}×${i}`);
+        return `Bình phương từng số rồi cộng: ${xs.join(" + ")}.`;
+      }
+      return `Cộng bình phương của từng số từ 1 đến ${n}, bắt đầu từ 1×1 và kết thúc ở ${n}×${n}.`;
+    }
+    if (kind === "cube") {
+      const n = Number(n0());
+      if (n <= 6) {
+        const xs: string[] = [];
+        for (let i = 1; i <= n; i++) xs.push(`${i}×${i}×${i}`);
+        return `Lập phương từng số rồi cộng: ${xs.join(" + ")}.`;
+      }
+      return `Cộng lập phương của từng số từ 1 đến ${n}. Số đầu là 1×1×1, số cuối là ${n}×${n}×${n}.`;
+    }
+    if (kind === "fact") {
+      const n = Number(n0());
+      const xs: string[] = [];
+      for (let i = 1; i <= n; i++) xs.push(String(i));
+      return `Nhân lần lượt ${xs.join(" × ")}.`;
+    }
+    if (kind === "gcd") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
+      let a = ps[0] ?? 0n;
+      let b = ps[1] ?? 0n;
+      const bits: string[] = [];
+      let guard = 0;
+      while (b !== 0n && guard < 12) {
+        bits.push(`${a} chia ${b} dư ${a % b}`);
+        const t = a % b;
+        a = b;
+        b = t;
+        guard++;
+      }
+      return bits.length ? `Lần lượt lấy số dư: ${bits.join("; ")}. Ước chung lớn nhất là số khác 0 cuối cùng.` : `Một trong hai số là 0, ước chung chính là số còn lại.`;
+    }
+    if (kind === "lcm") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
+      return `Hai số là ${ps[0] ?? 0n} và ${ps[1] ?? 0n}. Tìm ước chung lớn nhất trước, rồi suy ra bội chung nhỏ nhất. Nếu một số là 0 thì bội chung là 0.`;
+    }
+    if (kind === "den") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
       const a = ps[0] ?? 0n;
       const c = ps[1] ?? 0n;
       const n = ps[2] ?? 0n;
-      if (n > 8n) return `Giữ chữ số hàng đơn vị, bắt đầu từ ${a} rồi nhân với ${c} đúng ${n} lần. `;
+      if (n > 8n) return `Giữ chữ số hàng đơn vị, bắt đầu từ ${a} rồi nhân với ${c} đúng ${n} lần.`;
       let x = a % 10n;
       const bits: string[] = [];
       for (let i = 0n; i < n; i++) {
         const prod = x * (c % 10n);
         const nxt = prod % 10n;
-        bits.push(`${x}×${c % 10n}=${prod} nên chữ số tạm là ${nxt}`);
+        bits.push(`${x}×${c % 10n}=${prod}, chữ số tạm là ${nxt}`);
         x = nxt;
       }
-      return `Bắt đầu từ ${a}, không bắt đầu từ 1. ` + bits.join(", ") + ". ";
+      return `Bắt đầu từ ${a}, không bắt đầu từ 1. ` + bits.join("; ") + ".";
     }
-    if (id === "lech-hai-nua") {
-      const s = input.trim();
+    if (kind === "lech") {
+      const s = raw;
       const h = Math.floor(s.length / 2);
       let trai = 0;
       let phai = 0;
@@ -43,40 +125,635 @@ function traceGoc(id: string, input: string): string {
       for (let i = s.length - h; i < s.length; i++) phai += Number(s[i]);
       const lon = Math.max(trai, phai);
       const nho = Math.min(trai, phai);
-      return `Tổng nửa trái là ${trai}, tổng nửa phải là ${phai}, lấy ${lon} trừ ${nho}. `;
+      return `Tổng nửa trái là ${trai}, tổng nửa phải là ${phai}. Lấy ${lon} trừ ${nho}.`;
     }
-    if (id === "vung-nghe-loa") {
-      const n = BigInt(input.trim().split(/\s+/)[0] || "0");
+    if (kind === "loa") {
+      const n = n0();
       const side = 2n * n + 1n;
-      return `Mỗi phía ${n} ô, cộng ô giữa, mỗi chiều có ${side} ô. Số ô là ${side}×${side}. `;
+      return `Mỗi phía có ${n} ô, cộng ô giữa nên mỗi chiều có ${side} ô. Vùng nghe là hình vuông cạnh ${side}.`;
     }
-    if (id === "bi-van-le") {
-      const n = BigInt(input.trim().split(/\s+/)[0] || "0");
-      const k = (n + 1n) / 2n;
-      return `Có ${k} ván lẻ, tổng điểm bằng ${k}×${k}. `;
-    }
-    if (id === "tong-ghe-mot-cot") {
-      const ps = input.trim().split(/\s+/).map(BigInt);
+    if (kind === "ghe") {
+      const ps = raw.split(/\s+/).map((x) => BigInt(x));
       const n = ps[0] ?? 0n;
       const m = ps[1] ?? 0n;
       const x = ps[2] ?? 0n;
-      return `Cột ${x} của bảng ${n} hàng ${m} cột, ghế đánh số từ 1 theo từng hàng. `;
+      const bits: string[] = [];
+      if (n <= 6n) {
+        for (let r = 0n; r < n; r++) bits.push(String(r * m + x));
+        return `Ghế trên cột ${x} của bảng ${n} hàng ${m} cột là ${bits.join(", ")}. Cộng các số đó.`;
+      }
+      return `Bảng có ${n} hàng, mỗi hàng ${m} ghế. Lấy ghế cột ${x} của từng hàng rồi cộng.`;
+    }
+    if (kind === "sbd") {
+      const n = Number(n0());
+      const show: number[] = [];
+      let x = 0;
+      while (show.length < n && x < n * 10 + 20) {
+        x++;
+        const d = x % 10;
+        if (d === 1 || d === 3 || d === 7 || d === 9) show.push(x);
+      }
+      if (n <= 8) return `Dãy số được phát bắt đầu ${show.join(", ")}. Số đứng thứ ${n} là ${out}.`;
+      return `Trong dãy chỉ nhận số tận cùng 1, 3, 7 hoặc 9, số đứng thứ ${n} là ${out}.`;
+    }
+    if (kind === "cam") {
+      const n = Number(n0());
+      const ok: string[] = [];
+      for (let d = 2; d <= 9; d++) if (n % d === 0) ok.push(String(d));
+      if (!ok.length) return `${n} quả không chia đều cho nhóm nào từ 2 đến 9 người.`;
+      return `${n} chia hết cho ${joinDots(ok, "")}. Nhóm đông nhất trong các số đó được chọn.`;
+    }
+    if (kind === "lien") {
+      return `Viết liền 123456789101112… rồi đếm từ trái, vị trí thứ ${raw} là chữ số ${out}.`;
+    }
+    if (kind === "haimau") {
+      return `Xâu màu là ${raw}. Xét từng đoạn liền nhau và chỉ đếm đoạn có đúng hai chữ khác nhau.`;
+    }
+    if (kind === "vong") {
+      const ps = raw.split(/\s+/).map(Number);
+      return `Có ${ps[0]} bạn đứng vòng, mỗi lượt đếm ${ps[1]} bạn còn lại rồi bạn đó rời vòng, cho đến khi còn một bạn.`;
+    }
+    if (kind === "clocknext" || kind === "clockprev" || kind === "clockadd" || kind === "clocksplit" || kind === "clock1") {
+      const ps = raw.split(/\s+/);
+      if (kind === "clocksplit") return `Đổi ${ps[0]} phút: cứ 60 phút thành một giờ, phần dư là phút.`;
+      if (kind === "clockadd") return `Mốc ${ps[0]} giờ ${ps[1]} phút, cộng thêm ${ps[2]} phút, rồi đổi lại giờ và phút trong cùng một ngày.`;
+      if (kind === "clocknext") return `Từ ${ps[0]} giờ ${ps[1]} phút, đi thêm đúng một phút. Nếu phút thành 60 thì sang giờ sau.`;
+      if (kind === "clockprev") return `Từ ${ps[0]} giờ ${ps[1]} phút, lùi đúng một phút. Nếu phút đang là 0 thì lùi sang giờ trước.`;
+      return `Đồng hồ chỉ ${ps[0]} giờ ${ps[1]} phút. Tính đúng quy tắc của đề với hai số này.`;
+    }
+    if (kind === "dates") {
+      const ps = raw.split(/\s+/);
+      return `Mốc đầu là ngày ${ps[0]} tháng ${ps[1]}, mốc sau là ngày ${ps[2]} tháng ${ps[3]}. Đổi cả hai ra số thứ tự trong năm không nhuận rồi so.`;
+    }
+    if (kind === "arrsum" || kind === "arrmax" || kind === "arrmin" || kind === "arr" || kind === "arrk") {
+      const head = lines[0] || "";
+      const row = lines[1] || "";
+      const xs = row.split(/\s+/).filter(Boolean);
+      const verb = kind === "arrsum" ? `Cộng ${xs.join(" + ")}` : kind === "arrmax" ? "Chọn số lớn nhất trong dãy" : kind === "arrmin" ? "Chọn số nhỏ nhất trong dãy" : "Duyệt dãy từ trái sang phải theo quy tắc của đề";
+      if (xs.length && xs.length <= 10 && kind !== "arr" && kind !== "arrk") return `Dãy là ${xs.join(", ")}. ${verb}.`;
+      if (xs.length) return `Dòng đầu là ${head}. Dãy có ${xs.length} số, bắt đầu bằng ${xs[0]} và kết thúc bằng ${xs[xs.length - 1]}. ${kind === "arr" || kind === "arrk" ? "Làm lần lượt từng số theo quy tắc của đề." : verb + "."}`;
+      return `Dữ liệu dãy là ${head}. Làm lần lượt theo quy tắc của đề.`;
+    }
+    if (kind === "digits" || kind === "nn") {
+      const n = lines[0] || raw;
+      return `Số đưa vào là ${n}. Tách hoặc tính từng bước với đúng số này, không đổi sang số khác.`;
+    }
+    if (kind === "ab" || kind === "abc") {
+      const ps = raw.split(/\s+/);
+      return `Các số trên dòng là ${ps.join(", ")}. Làm lần lượt từng phép theo quy tắc của đề.`;
+    }
+    if (kind === "strx") {
+      const shown = lines[lines.length - 1] || raw;
+      return `Xâu cần xét là "${shown}". Đi từ trái sang phải, áp dụng đúng điều kiện của đề.`;
+    }
+    if (kind === "mat") {
+      return `Bảng bắt đầu bằng dòng ${lines[0] || ""}. Duyệt từng ô theo thứ tự dòng rồi cột.`;
     }
   } catch {
-    return "";
+    return "Tính từng bước theo đúng số đã cho trong ví dụ.";
   }
-  return "";
+  const shown = raw.replace(/\n/g, " ");
+  return `Lấy đúng các số ${shown}. Tính từng bước theo quy tắc của đề, không bỏ số nào.`;
 }
 
-const IDEA: Record<string, string> = {
+
+const WALK: Record<string, string> = {
+  "tong-1-n": "sum1",
+  "tong-chan-den-n": "evens",
+  "bi-van-le": "odds",
+  "tong-binh-phuong": "sq",
+  "tong-lap-phuong": "cube",
+  "giai-thua": "fact",
+  "uoc-chung-lon": "gcd",
+  "boi-chung-nho": "lcm",
+  "la-so-nguyen-to": "nn",
+  "dem-nguyen-to-den-n": "nn",
+  "nguyen-to-thu-n": "nn",
+  "tong-nguyen-to-den-n": "nn",
+  "uoc-nt-lon-nhat": "nn",
+  "uoc-nt-nho-nhat": "nn",
+  "dem-thua-so-lap": "nn",
+  "dem-thua-so-khac-nhau": "nn",
+  "la-so-chinh-phuong": "nn",
+  "la-luy-thua-cua-hai": "nn",
+  "so-lan-chia-het-cho-hai": "nn",
+  "can-bac-hai-nguyen": "nn",
+  "tong-cac-chu-so": "nn",
+  "dem-so-chu-so": "digits",
+  "chu-so-lon-nhat": "digits",
+  "chu-so-nho-nhat": "digits",
+  "tich-chu-so-khac-0": "digits",
+  "so-dao-chieu": "digits",
+  "so-doc-xuoi-nguoc": "digits",
+  "dem-chu-so-chan": "digits",
+  "chu-so-ben-trai": "digits",
+  "chu-so-hang-don-vi": "nn",
+  "lech-hai-nua": "lech",
+  "den-long-trung-thu": "den",
+  "so-bao-danh": "sbd",
+  "chia-cam": "cam",
+  "chu-so-day-lien": "lien",
+  "tong-boi-3-hoac-5": "nn",
+  "buoc-collatz": "nn",
+  "tong-uoc": "nn",
+  "tong-uoc-thuc-su": "nn",
+  "so-hoan-hao": "nn",
+  "phi-euler": "nn",
+  "so-khong-cuoi": "nn",
+  "xor-tu-1-den-n": "nn",
+  "so-bit-mot": "nn",
+  "do-dai-nhi-phan": "nn",
+  "tong-chu-so-binh": "nn",
+  "tong-chu-so-lap": "nn",
+  "so-lan-nhan-chu-so": "nn",
+  "so-hanh-phuc": "nn",
+  "so-chia-het-tong-chu": "digits",
+  "so-tu-hinh": "digits",
+  "la-lap-phuong": "nn",
+  "fibonacci-thu-n": "nn",
+  "tong-fibonacci": "nn",
+  "to-hop": "ab",
+  "so-catalan": "nn",
+  "so-xep-lech": "nn",
+  "chu-so-trang-sach": "nn",
+  "ga-va-cho": "ab",
+  "thuong-nguyen": "ab",
+  "so-du": "ab",
+  "luy-thua-nho": "ab",
+  "chu-so-cuoi-luy-thua": "ab",
+  "phut-trong-ngay": "clock1",
+  "giay-trong-ngay": "clock1",
+  "muon-gio-chao-co": "clock1",
+  "phut-toi-gio-sau": "clock1",
+  "buoi-chieu": "clock1",
+  "tong-chu-so-dong-ho": "clock1",
+  "phut-ke-tiep": "clocknext",
+  "phut-lien-truoc": "clockprev",
+  "cong-phut-trong-ngay": "clockadd",
+  "gio-phut-tu-phut": "clocksplit",
+  "dem-o-lai": "dates",
+  "ngay-ca-hai-dau": "dates",
+  "ngay-thu-trong-nam": "dates",
+  "ngay-con-trong-nam": "dates",
+  "cung-mot-thang": "dates",
+  "so-thang-di-qua": "dates",
+  "thang-ba-muoi-mot": "dates",
+  "thu-cua-ngay": "abc",
+  "so-tiet-giua-hai-gio": "gen",
+  "tien-thua": "ab",
+  "tong-ba-mon": "abc",
+  "giam-gia-co-tran": "abc",
+  "tien-thue": "ab",
+  "lam-tron-nghin": "nn",
+  "doi-km-ra-met": "ab",
+  "dien-tich-san": "ab",
+  "chu-vi-san": "ab",
+  "the-tich-hop": "abc",
+  "dien-tich-manh-vuon": "ab",
+  "chu-vi-tam-giac": "abc",
+  "trung-binh-hai-ban": "ab",
+  "trung-binh-ba-ban": "abc",
+  "mon-cao-nhat": "abc",
+  "mon-thap-nhat": "abc",
+  "lech-ba-mon": "abc",
+  "diem-o-giua": "abc",
+  "so-mon-dat": "abc",
+  "ngay-cua-thang": "nn",
+  "quy-cua-thang": "nn",
+  "dien-hinh-vuong": "nn",
+  "the-tich-khoi": "nn",
+  "chu-vi-hinh-vuong": "nn",
+  "vien-gach-san": "ab",
+  "o-giua-san": "ab",
+  "ngay-doc-xong": "ab",
+  "thung-son": "abc",
+  "so-vien-gach-lat": "abc",
+  "lich-truc-nhat": "ab",
+  "mua-hai-loai": "abc",
+  "du-tien-mua": "ab",
+  "du-cho-ngoi": "abc",
+  "thieu-cho-ngoi": "abc",
+  "diem-cong-toi-da": "ab",
+  "phan-tram-dat": "ab",
+  "chenh-hai-ban": "ab",
+  "ai-cao-hon": "ab",
+  "tien-ve-xe": "ab",
+  "gia-cuoc-taxi": "nn",
+  "giam-khi-mua-nhieu": "ab",
+  "tien-phat-sach": "nn",
+  "nen-thong-nhau": "ab",
+  "ech-len-gieng": "abc",
+  "so-coc-hang-rao": "ab",
+  "so-nhat-cat": "ab",
+  "tong-day-so": "arrsum",
+  "so-lon-nhat-day": "arrmax",
+  "so-nho-nhat-day": "arrmin",
+  "dem-so-chan-day": "arr",
+  "tong-so-chan-day": "arr",
+  "hieu-lon-nho": "arrmax",
+  "day-tang-chat": "arr",
+  "dem-cap-tang-ke": "arrsum",
+  "dem-cap-giam-ke": "arrsum",
+  "dem-cap-bang-ke": "arrsum",
+  "doan-bang-dai-nhat": "arr",
+  "dem-doan-bang": "arr",
+  "tong-lech-ke": "arr",
+  "loi-ban-ve": "arr",
+  "ky-luc-cao": "arr",
+  "co-so-trung": "arr",
+  "dem-so-khac-nhau": "arr",
+  "gia-tri-xuat-hien-nhieu": "arr",
+  "so-lan-nhieu-nhat": "arr",
+  "tong-binh-moi-so": "arr",
+  "tich-khac-khong": "arr",
+  "vi-tri-dau-tien": "arrk",
+  "vi-tri-cuoi-cung": "arrk",
+  "phan-tu-thu-k": "arrk",
+  "dem-lon-hon-k": "arrk",
+  "dem-bang-k": "arrk",
+  "dem-chia-het-k": "arrk",
+  "so-lon-thu-hai": "arr",
+  "so-nho-thu-hai": "arr",
+  "tong-hai-so-lon": "arr",
+  "tich-hai-so-lon": "arr",
+  "tong-vi-tri-le": "arr",
+  "trung-binh-nguyen-day": "arrsum",
+  "dem-bang-so-lon": "arrmax",
+  "tong-bo-so-lon": "arrsum",
+  "khoang-cach-hai-dau": "arrmax",
+  "day-doi-xung": "arr",
+  "tong-doan-trai-phai": "arrsum",
+  "lon-nhat-doan": "gen",
+  "diem-can-bang": "arrsum",
+  "so-cap-nghich": "arr",
+  "day-con-dai-nhat": "arr",
+  "cap-co-tong-k": "arrk",
+  "doan-con-tong-k": "arrk",
+  "doan-dai-khong-vuot": "arrk",
+  "cua-so-tong-lon": "arrsum",
+  "cua-so-tong-nho": "arrsum",
+  "vi-tri-tien-to-dat-k": "arrk",
+  "uoc-chung-ca-day": "arr",
+  "uoc-ke-lon-nhat": "arr",
+  "dem-nguyen-to-day": "arr",
+  "so-thieu-nho-nhat": "arr",
+  "khong-lay-hai-o-lien": "arr",
+  "dem-dinh-nho": "arr",
+  "dem-day-nho": "arr",
+  "tong-dinh": "arr",
+  "la-doi-nui": "arr",
+  "tong-ke-lon-nhat": "arr",
+  "tong-ke-nho-nhat": "arr",
+  "trong-so-vi-tri": "arr",
+  "dem-cap-bang-xa": "arr",
+  "so-dau-khac-so-cuoi": "arr",
+  "tong-bo-hai-dau": "arrsum",
+  "dem-so-0": "arr",
+  "dem-so-duong": "arr",
+  "tong-sau-k-so": "arrsum",
+  "lon-nhat-sau-vi-tri": "arrk",
+  "do-dai-xau": "strx",
+  "dem-nguyen-am": "strx",
+  "dem-phu-am": "strx",
+  "dem-dau-cach": "strx",
+  "dem-so-tu": "strx",
+  "tu-dai-nhat": "strx",
+  "tu-ngan-nhat": "strx",
+  "xau-doi-xung": "strx",
+  "dem-chu-khac-nhau-xau": "strx",
+  "tan-suat-lon-nhat": "strx",
+  "bat-dau-nguyen-am": "strx",
+  "dem-cum-ab": "strx",
+  "dem-giong-ke-xau": "strx",
+  "doan-tang-chu": "strx",
+  "doan-giong-chu": "strx",
+  "dem-doan-chu": "strx",
+  "xau-khong-giam": "strx",
+  "xau-khong-tang": "strx",
+  "sua-ve-chu-dau": "strx",
+  "khoang-cach-chu": "strx",
+  "vi-tri-chu-dau": "strx",
+  "vi-tri-chu-cuoi": "strx",
+  "dem-chu-cho-truoc": "strx",
+  "doan-co-hai-mau": "haimau",
+  "dem-doan-doi-xung-xau": "strx",
+  "mot-loai-chu": "strx",
+  "do-dai-nen-chu": "strx",
+  "khong-trung-ke": "strx",
+  "dem-ba-chu-giong": "strx",
+  "cua-so-ba-khac": "strx",
+  "cua-so-k-khac": "strx",
+  "chu-con-thieu": "strx",
+  "tu-mo-nguyen-am": "strx",
+  "do-dai-tu-thu-k": "strx",
+  "tong-vi-tri-nguyen-am": "strx",
+  "lech-nguyen-am": "strx",
+  "dem-chuyen-am": "strx",
+  "ghep-thanh-doi-xung": "strx",
+  "chu-xuat-hien-mot-lan": "strx",
+  "chu-chan-lan": "strx",
+  "cap-chu-giong": "strx",
+  "lech-tan-suat": "strx",
+  "chu-dau-bang-cuoi": "strx",
+  "tu-chan-chu": "strx",
+  "tu-doi-xung": "strx",
+  "vi-tri-am-dau": "strx",
+  "dem-cum-nguyen-am": "strx",
+  "ma-chu-dau": "strx",
+  "vi-tri-chu-lap": "strx",
+  "ma-chu-lon": "strx",
+  "ma-chu-nho": "strx",
+  "tong-ma-chu": "strx",
+  "dem-chu-sau-m": "strx",
+  "dem-buoc-dung-mot": "strx",
+  "buoc-chu-lon": "strx",
+  "tong-buoc-chu": "strx",
+  "bo-ba-tang-chu": "strx",
+  "bo-ba-gap-lai": "strx",
+  "chi-so-chu-nho": "strx",
+  "cap-guong-chu": "strx",
+  "tien-to-doi-xung": "strx",
+  "phu-am-giua-hai-am": "strx",
+  "dem-chu-a-dau-tu": "strx",
+  "so-chu-khac-chu-dau": "strx",
+  "dem-lap-phuong": "nn",
+  "dem-so-tam-giac": "nn",
+  "dem-so-nam-giac": "nn",
+  "dem-boi-3-hoac-5": "nn",
+  "tong-tu-l-den-r": "gen",
+  "dem-chinh-phuong-doan": "gen",
+  "so-cach-gom-tien": "nn",
+  "so-doi-xung-k-chu": "nn",
+  "dem-so-uoc": "nn",
+  "dem-uoc-le": "nn",
+  "bac-mu-lon": "nn",
+  "dem-cap-tong-chan": "nn",
+  "dem-cap-tong-le": "nn",
+  "dem-bo-ba-chia-ba": "nn",
+  "nghiem-ba-so": "nn",
+  "mu-trong-giai-thua": "ab",
+  "dem-khong-lap-chu": "nn",
+  "dem-toan-chu-chan": "nn",
+  "dem-chu-tang": "nn",
+  "dem-hanh-phuc-den": "nn",
+  "dem-fibonacci-khong-vuot": "nn",
+  "dem-chinh-phuong-chan": "nn",
+  "dem-uoc-chinh-phuong": "nn",
+  "dem-hoan-hao-den": "nn",
+  "dem-so-thieu": "nn",
+  "dem-so-du-thua": "nn",
+  "tong-phi-den-n": "nn",
+  "dem-cap-nguyen-to-cung": "nn",
+  "dem-doi-xung-den-n": "nn",
+  "dem-bat-dau-bang-1": "nn",
+  "dem-ket-thuc-bang-1": "nn",
+  "dem-chu-so-1": "nn",
+  "dem-chia-ba-du-mot": "nn",
+  "tong-chia-ba-du-mot": "nn",
+  "cach-buoc-mot-hai-ba": "nn",
+  "so-phan-tich": "nn",
+  "dem-dung-ba-uoc": "nn",
+  "dem-cap-pitago": "nn",
+  "dem-tong-hai-binh": "nn",
+  "dem-tu-hinh-den": "nn",
+  "dem-xen-ke-chan-le": "nn",
+  "dem-chu-so-bang-nhau": "nn",
+  "dem-tang-dung-mot": "nn",
+  "tong-lap-phuong-nho": "nn",
+  "cap-nguyen-to-sinh-doi": "nn",
+  "dem-tong-chu-chan": "nn",
+  "dem-so-co-chu-0": "nn",
+  "so-chu-nhat": "ab",
+  "so-k-chu-chia-ba": "nn",
+  "so-k-chu-chia-chin": "nn",
+  "dem-bit-chan": "nn",
+  "dem-lon-hon-so-dao": "nn",
+  "dem-chia-het-chu-cuoi": "nn",
+  "dem-harshad-den": "nn",
+  "tong-so-luong-uoc": "nn",
+  "dem-so-fib-chan": "nn",
+  "tong-fib-chan": "nn",
+  "dem-buoc-cong-chu": "nn",
+  "dem-cach-lat-dong": "nn",
+  "dem-mu-hai-den": "nn",
+  "ban-cuoi-vong-tron": "vong",
+  "thap-ha-noi": "nn",
+  "tro-lay-mot-hai": "nn",
+  "thoi-gian-cho": "arr",
+  "giu-vi-tri-chan": "nn",
+  "robot-trai-phai": "strx",
+  "robot-bon-phia": "strx",
+  "thang-may": "arr",
+  "xe-buyt-xuong": "arr",
+  "so-lan-xao-faro": "nn",
+  "bot-chinh-phuong": "nn",
+  "xor-ca-day": "arr",
+  "den-luot-thu-k": "arrsum",
+  "so-lan-doi-chon": "arr",
+  "so-luot-noi-bot": "arr",
+  "mot-luot-noi-bot": "arr",
+  "kien-gan-dau": "ab",
+  "hai-kien-roi": "abc",
+  "rot-nuoc-hai-binh": "abc",
+  "ma-den-goc": "nn",
+  "virus-nhan-doi": "ab",
+  "xe-it-buoc": "gen",
+  "tuong-it-buoc": "gen",
+  "hau-it-buoc": "gen",
+  "ma-mot-nuoc": "gen",
+  "xuc-xac-nhieu-con": "ab",
+  "hai-xuc-xac": "nn",
+  "oan-tu-ti-cap": "strx",
+  "suc-chua-phong": "strx",
+  "ai-ve-truoc": "abc",
+  "chu-so-cuoi-bieu-thuc": "abc",
+  "cham-boi-muoi": "arr",
+  "dinh-collatz": "nn",
+  "bot-uoc-rieng": "nn",
+  "la-bai-cuoi": "nn",
+  "so-vong-loai-chan": "nn",
+  "nhay-dung-o": "arr",
+  "nuoc-mua-trong-o": "arr",
+  "do-sau-ngoac": "strx",
+  "them-ngoac-can": "strx",
+  "giam-dan-mot-nua": "nn",
+  "dao-cum-k": "arrk",
+  "may-mua-duoc": "arrk",
+  "pin-lam-viec": "arrk",
+  "den-xanh-do": "abc",
+  "bong-nay-nua": "nn",
+  "lech-khoi-goc": "strx",
+  "ghep-cap-ke": "arr",
+  "chia-bai-vong": "arrk",
+  "so-hang-tam-giac": "nn",
+  "ve-goc-phong": "strx",
+  "buoc-da-qua-k": "arrk",
+  "boc-den-du-k": "arrk",
+  "xoay-trai-lay-dau": "arrk",
+  "xoay-phai-lay-dau": "arrk",
+  "hai-nguoi-chay": "abc",
+  "dem-lan-lay-ra": "strx",
+  "dat-n-bang-cong-nhan": "ab",
+  "doi-huong-di": "strx",
+  "diem-nhan-doi": "strx",
+  "giam-theo-235": "nn",
+  "nguoi-dau-sau-k": "ab",
+  "doi-tien-viet": "nn",
+  "doi-xu-mot-nam": "nn",
+  "doi-xu-bon-ba-mot": "nn",
+  "sua-so-sau": "digits",
+  "tich-be-ba": "nn",
+  "chon-viec-ket-thuc-som": "gen",
+  "chon-luc-bat-dau-som": "gen",
+  "cap-doan-giao": "gen",
+  "san-tau-it-nhat": "gen",
+  "mot-viec-mot-ngay": "gen",
+  "do-dai-doan-gop": "gen",
+  "so-cum-doan": "gen",
+  "chia-banh-cho-ban": "gen",
+  "chuot-tim-lo": "gen",
+  "viec-loi-nhat": "gen",
+  "hai-thanh-pho": "gen",
+  "tram-xang-mot-vong": "gen",
+  "thuyen-cho-it-nhat": "arrk",
+  "ke-sach-theo-thu-tu": "arrk",
+  "xep-thung-giam-dan": "arrk",
+  "thung-cho-rong-nhat": "arrk",
+  "ghep-que-go": "arr",
+  "cho-viec-ngan-nhat": "arr",
+  "viec-xong-truoc-han": "arrk",
+  "hai-nhom-lech-nhau": "arr",
+  "chia-luot-lon-nho": "arr",
+  "tong-k-so-lon": "arrk",
+  "tong-xen-ke": "arr",
+  "mua-hai-tang-mot": "arr",
+  "giam-gia-k-mon": "arrk",
+  "cap-tong-khong-vuot": "arrk",
+  "cap-tong-sat-k": "arrk",
+  "cap-hieu-khong-vuot": "arrk",
+  "cua-so-phu-diem": "arrk",
+  "nhom-diem-gan-nhau": "arrk",
+  "bo-den-du-tong": "arrsum",
+  "do-trai-k-so-nho": "arrk",
+  "tong-lech-tung-cap": "arr",
+  "cap-hai-dau-lon": "arr",
+  "nuot-da-nho": "arrk",
+  "tong-lech-trung-vi": "arr",
+  "diem-hop-giua": "arr",
+  "bu-len-so-lon": "arrmax",
+  "bu-den-boi": "arrk",
+  "lai-mua-ban": "arr",
+  "chia-keo-theo-diem": "arr",
+  "tang-de-khac-nhau": "arr",
+  "chu-vi-tam-giac-lon": "arr",
+  "lay-o-hai-dau": "arrk",
+  "bot-de-con-mot-nua": "arr",
+  "ghep-so-lon-nhat": "arr",
+  "ghep-so-be-nhat": "arr",
+  "xoa-chu-so-cho-lon": "strx",
+  "nhay-it-buoc-nhat": "arr",
+  "k-chuyen-som-nhat": "arrmin",
+  "chia-doan-k-phan": "arrsum",
+  "tui-the-bai": "arrk",
+  "may-chiu-tai-it": "arrk",
+  "nhay-tram-xa-nhat": "arrk",
+  "lech-phut-nho-nhat": "arr",
+  "xep-chu-cach-nhau": "strx",
+  "doi-cho-de-xep": "arr",
+  "cap-cung-tinh-chan": "arr",
+  "dem-o-duong": "mat",
+  "dem-o-so-khong": "mat",
+  "tong-moi-o": "mat",
+  "o-to-nhat": "mat",
+  "o-be-nhat": "mat",
+  "dem-o-chan-tren-bang": "mat",
+  "tong-dong-dau": "mat",
+  "tong-cot-mot": "mat",
+  "dem-cap-bang-ngang": "mat",
+  "dem-cap-bang-doc": "mat",
+  "khoang-manhattan": "gen",
+  "so-lop-vien": "gen",
+  "o-giua-khi-le": "gen",
+  "quan-xe-chieu": "abc",
+  "vi-tri-ghe-hang": "abc",
+  "tong-vien-bang": "mat",
+  "tong-cheo-xuoi": "mat",
+  "tong-cheo-nguoc": "mat",
+  "lech-hai-cheo": "mat",
+  "tong-phia-tren": "mat",
+  "tong-phia-duoi": "mat",
+  "dem-dong-tang": "mat",
+  "dem-cot-tang": "mat",
+  "dem-dong-doi-xung": "mat",
+  "tong-bon-goc-bang": "mat",
+  "dem-duong-tren-vien": "mat",
+  "vi-tri-o-to": "mat",
+  "dem-o-bang-to": "mat",
+  "hieu-o-to-be": "mat",
+  "tong-tru-o-to": "mat",
+  "dem-dong-deu": "mat",
+  "so-o-vuong-con": "gen",
+  "quan-vua-chieu": "abc",
+  "nuoc-nhay-cua-ma": "abc",
+  "quan-tuong-chieu": "abc",
+  "buoc-di-cua-vua": "gen",
+  "so-duong-di-xuong": "gen",
+  "so-o-lech-mau": "mat",
+  "dem-dong-co-so-0": "mat",
+  "vung-nghe-loa": "loa",
+  "tong-ghe-mot-cot": "ghe",
+  "vung-di-bo": "nn",
+  "so-hinh-chu-nhat-con": "gen",
+  "o-mau-den": "gen",
+  "duong-nho-nhat": "mat",
+  "duong-lon-nhat": "mat",
+  "so-manh-dat": "mat",
+  "chu-vi-manh-dat": "mat",
+  "ly-gio-cat": "mat",
+  "quan-hau-chieu": "abc",
+  "o-yen-ngua": "mat",
+  "dem-dong-giong-het": "mat",
+  "dem-cot-giong-het": "mat",
+  "bang-doi-xung-cheo": "mat",
+  "ba-o-ngang": "mat",
+  "ba-o-doc": "mat",
+  "o-nhin-tu-trai": "mat",
+  "tich-o-duong": "mat",
+  "dem-o-cuc-dai": "mat",
+  "dong-toan-duong": "mat",
+  "tong-hai-duong-cheo": "mat",
+  "dem-cot-toan-0": "mat",
+  "dem-cot-co-duong": "mat",
+  "tong-chu-dau-cuoi": "digits",
+  "tong-vuot-truoc": "arr",
+  "vi-tri-bat-giam": "arr",
+  "dem-xuat-hien-mot": "arr",
+  "dem-doi-huong": "arr",
+  "so-cum-lien": "strx",
+  "doan-khac-dai": "strx",
+  "tu-chu-kep": "strx",
+  "tong-chu-chan-n": "nn",
+  "dem-chu-khac-n": "digits",
+  "uoc-le-lon": "nn",
+  "chenh-chu-ke": "nn",
+  "so-lon-khong-lap": "nn",
+  "chu-so-nhieu": "digits",
+  "tong-chu-vi-le": "digits",
+  "den-nhay-luot": "ab",
+  "so-ngay-doc-them": "ab",
+  "so-cap-cung-gia": "arr",
+  "lon-nhat-cheo": "mat",
+};
+
+const RULE: Record<string, string> = {
   "tong-1-n": "Ở hội trường, hàng ghế được ghi số từ 1 đến n. Cần cộng số ghế của mọi hàng trong dãy đó.",
   "tong-chan-den-n": "Hộp bút được đánh số từ 1 đến n. Chỉ cộng các số chẵn. Nếu n lẻ thì số chẵn lớn nhất là n trừ 1. Nếu không có số chẵn thì kết quả là 0.",
   "bi-van-le": "Bạn Bi chơi bắn bi. Ván 1 được 1 điểm, ván 3 được 3 điểm, ván 5 được 5 điểm. Chỉ cộng các ván lẻ không vượt quá n. Mọi điểm đều không âm.",
   "tong-binh-phuong": "Bình phương của một số là số đó nhân với chính nó. Cần cộng 1² + 2² + … + n².",
-  "tong-lap-phuong": "Lập phương của một số là số đó nhân ba lần. Tổng 1³ + 2³ + … + n³ bằng bình phương của tổng 1 + 2 + … + n.",
-  "giai-thua": "Có n bạn xếp thành một hàng dọc. Số cách xếp bằng tích 1 × 2 × … × n. Với n bằng 1 thì có đúng 1 cách.",
+  "tong-lap-phuong": "Lập phương của một số là số đó nhân ba lần.",
+  "giai-thua": "Có n bạn xếp thành một hàng dọc. Với n bằng 1 thì có đúng 1 cách.",
   "uoc-chung-lon": "Có a viên kẹo và b cái túi. Ước chung là số chia hết cả hai số. Cần tìm ước chung lớn nhất. Nếu một số là 0 thì kết quả là số còn lại.",
-  "boi-chung-nho": "Tiết học của tổ một lặp lại sau a ngày, tổ hai sau b ngày. Bội chung nhỏ nhất là ngày sớm nhất cả hai cùng có tiết, tính bằng a nhân b rồi chia cho ước chung lớn nhất. Nếu a hoặc b bằng 0 thì kết quả là 0.",
+  "boi-chung-nho": "Tiết học của tổ một lặp lại sau a ngày, tổ hai sau b ngày. Bội chung nhỏ nhất là ngày sớm nhất cả hai cùng có tiết. Nếu a hoặc b bằng 0 thì kết quả là 0.",
   "la-so-nguyen-to": "Số nguyên tố lớn hơn 1 và chỉ chia hết cho 1 cùng chính nó. In 1 nếu n là số nguyên tố, in 0 nếu không.",
   "dem-nguyen-to-den-n": "Đếm các số nguyên tố từ 2 đến n. Số 1 không được tính là số nguyên tố.",
   "nguyen-to-thu-n": "Số nguyên tố đầu tiên là 2, rồi đến 3, 5, 7. Cần tìm số đứng ở vị trí n trong dãy đó.",
@@ -97,7 +774,6 @@ const IDEA: Record<string, string> = {
   "so-dao-chieu": "Viết các chữ số của n từ phải sang trái. Chữ số 0 đứng đầu của số đảo không được in, nên 100 đảo thành 1.",
   "so-doc-xuoi-nguoc": "Số đọc xuôi ngược khi viết từ trái sang phải giống viết từ phải sang trái. In 1 nếu đúng, in 0 nếu không.",
   "dem-chu-so-chan": "Chữ số chẵn là 0, 2, 4, 6 và 8. Đếm trong n có bao nhiêu chữ số chẵn.",
-  "dem-chu-so-le": "Chữ số lẻ là 1, 3, 5, 7 và 9. Đếm trong n có bao nhiêu chữ số lẻ.",
   "chu-so-ben-trai": "Chữ số bên trái là chữ số đầu tiên khi viết n.",
   "chu-so-hang-don-vi": "Chữ số hàng đơn vị là chữ số cuối cùng của n.",
   "lech-hai-nua": "Cắt dãy chữ số thành nửa trái và nửa phải, mỗi nửa dài bằng phần nguyên của số chữ số chia 2. Nếu số chữ số lẻ thì chữ số giữa không tính. Độ lệch là tổng lớn hơn trừ tổng nhỏ hơn.",
@@ -159,8 +835,8 @@ const IDEA: Record<string, string> = {
   "lam-tron-nghin": "Giá n đồng được làm tròn đến hàng nghìn gần nhất. Nếu phần lẻ từ 500 trở lên thì làm tròn lên.",
   "doi-km-ra-met": "Quãng đường gồm a ki lô mét và thêm b mét. Đổi tất cả ra mét.",
   "dien-tich-san": "Sân hình chữ nhật có chiều dài a mét và chiều rộng b mét. Diện tích bằng dài nhân rộng.",
-  "chu-vi-san": "Sân chữ nhật dài a mét và rộng b mét. Chu vi bằng hai lần tổng dài và rộng.",
-  "the-tich-hop": "Hộp quà có ba cạnh a, b và c xăng ti mét. Thể tích bằng tích ba cạnh.",
+  "chu-vi-san": "Sân chữ nhật dài a mét và rộng b mét.",
+  "the-tich-hop": "Hộp quà có ba cạnh a, b và c xăng ti mét.",
   "dien-tich-manh-vuon": "Mảnh vườn hình tam giác có đáy a và chiều cao b. Diện tích lấy phần nguyên của đáy nhân cao rồi chia 2.",
   "chu-vi-tam-giac": "Ba que có độ dài a, b và c. Nếu ghép được thành tam giác thì in chu vi. Nếu không ghép được thì in 0.",
   "trung-binh-hai-ban": "Hai bạn được a điểm và b điểm. Trung bình lấy phần nguyên của tổng chia 2.",
@@ -174,13 +850,13 @@ const IDEA: Record<string, string> = {
   "quy-cua-thang": "Tháng 1 đến 3 là quý 1, tháng 4 đến 6 là quý 2, tháng 7 đến 9 là quý 3, tháng 10 đến 12 là quý 4. Nếu n không phải tháng thì in 0.",
   "dien-hinh-vuong": "Hình vuông có cạnh n xăng ti mét. Diện tích bằng cạnh nhân cạnh.",
   "the-tich-khoi": "Khối lập phương có cạnh n. Thể tích bằng cạnh nhân ba lần.",
-  "chu-vi-hinh-vuong": "Hình vuông cạnh n có bốn cạnh bằng nhau. Chu vi bằng bốn lần cạnh.",
+  "chu-vi-hinh-vuong": "Hình vuông cạnh n có bốn cạnh bằng nhau.",
   "vien-gach-san": "Sân có a hàng và b cột ô. Ô viền là ô nằm trên mép. Nếu một chiều bằng 0 thì không có ô nào. Nếu một chiều bằng 1 thì mọi ô đều là viền.",
   "o-giua-san": "Sân a hàng b cột. Bỏ hàng đầu, hàng cuối, cột đầu và cột cuối. Số ô còn lại là ô giữa. Nếu không còn thì in 0.",
   "ngay-doc-xong": "Mỗi ngày đọc được a trang. Cuốn sách có b trang. Tính số ngày tối thiểu để đọc xong. Nếu a bằng 0 thì in 0.",
   "thung-son": "Bức tường diện tích bằng a nhân b. Mỗi thùng sơn phủ được c mét vuông. Tính số thùng tối thiểu. Nếu c bằng 0 thì in 0.",
   "so-vien-gach-lat": "Sân dài a, rộng b, mỗi viên gạch vuông cạnh c. Cả chiều dài và chiều rộng đều phải phủ kín, viên cuối được tính tròn lên. Nếu c bằng 0 thì in 0.",
-  "lich-truc-nhat": "Có a bạn, đánh số từ 1 đến a. Ngày thứ b do bạn ((b trừ 1) chia lấy dư a) rồi cộng 1 đảm nhiệm. Nếu a hoặc b bằng 0 thì in 0.",
+  "lich-truc-nhat": "Có a bạn, đánh số từ 1 đến a. Nếu a hoặc b bằng 0 thì in 0.",
   "mua-hai-loai": "Có a đồng. Kẹo giá b đồng, bánh giá c đồng. Mỗi món mua bao nhiêu cũng được. Tìm tổng số món nhiều nhất. Nếu một giá bằng 0 thì in 0.",
   "du-tien-mua": "Bạn có a đồng, món đồ giá b đồng. In 1 nếu đủ tiền, in 0 nếu thiếu.",
   "du-cho-ngoi": "Có a hàng, mỗi hàng b ghế. Đoàn có c bạn. In 1 nếu ghế đủ, in 0 nếu thiếu.",
@@ -201,12 +877,9 @@ const IDEA: Record<string, string> = {
   "so-lon-nhat-day": "Trong n số tự nhiên, chọn số lớn nhất.",
   "so-nho-nhat-day": "Trong n số tự nhiên, chọn số nhỏ nhất.",
   "dem-so-chan-day": "Đếm trong dãy có bao nhiêu số chẵn. Số 0 cũng là số chẵn.",
-  "dem-so-le-day": "Đếm trong dãy có bao nhiêu số lẻ.",
   "tong-so-chan-day": "Chỉ cộng các số chẵn trong dãy. Nếu không có số chẵn thì kết quả là 0.",
-  "tong-so-le-day": "Chỉ cộng các số lẻ trong dãy. Nếu không có số lẻ thì kết quả là 0.",
   "hieu-lon-nho": "Lấy số lớn nhất trong dãy trừ số nhỏ nhất.",
   "day-tang-chat": "Dãy tăng chặt khi mỗi số sau lớn hơn số liền trước. In 1 nếu đúng, in 0 nếu không. Dãy một số luôn đúng.",
-  "day-khong-giam": "Dãy không giảm khi mỗi số sau không nhỏ hơn số liền trước. In 1 nếu đúng, in 0 nếu không.",
   "dem-cap-tang-ke": "Đếm số vị trí mà số sau lớn hơn số liền trước.",
   "dem-cap-giam-ke": "Đếm số vị trí mà số sau nhỏ hơn số liền trước.",
   "dem-cap-bang-ke": "Đếm số vị trí mà hai số liền nhau bằng nhau.",
@@ -232,7 +905,6 @@ const IDEA: Record<string, string> = {
   "tong-hai-so-lon": "Cộng hai số lớn nhất trong dãy, tính cả khi chúng bằng nhau và đứng ở hai vị trí. Dãy có ít nhất một số. Nếu chỉ có một số thì in chính số đó.",
   "tich-hai-so-lon": "Nhân hai số lớn nhất ở hai vị trí khác nhau. Nếu dãy chỉ có một số thì in 0.",
   "tong-vi-tri-le": "Vị trí tính từ 1. Cộng các số đứng ở vị trí lẻ.",
-  "tong-vi-tri-chan": "Vị trí tính từ 1. Cộng các số đứng ở vị trí chẵn.",
   "trung-binh-nguyen-day": "Cộng mọi số rồi chia cho số phần tử, chỉ lấy phần nguyên.",
   "dem-bang-so-lon": "Đếm có bao nhiêu phần tử bằng số lớn nhất của dãy.",
   "tong-bo-so-lon": "Cộng mọi số rồi trừ đi một lần số lớn nhất. Nếu có nhiều số lớn nhất thì chỉ bỏ một số.",
@@ -280,7 +952,6 @@ const IDEA: Record<string, string> = {
   "tan-suat-lon-nhat": "Tìm số lần xuất hiện nhiều nhất của một chữ trong xâu.",
   "bat-dau-nguyen-am": "In 1 nếu ký tự đầu là nguyên âm, in 0 nếu không.",
   "dem-cum-ab": "Đếm số lần hai chữ liền nhau tạo thành đúng cụm ab. Xâu chỉ gồm a, b, c.",
-  "dem-khac-ke-xau": "Đếm số vị trí mà chữ sau khác chữ liền trước.",
   "dem-giong-ke-xau": "Đếm số vị trí mà chữ sau giống chữ liền trước.",
   "doan-tang-chu": "Một đoạn tăng là các chữ đứng liền, mỗi chữ sau đứng sau chữ trước trong bảng chữ cái. Tìm độ dài đoạn tăng dài nhất.",
   "doan-giong-chu": "Đoạn giống là nhiều chữ giống nhau đứng liền. Tìm độ dài đoạn giống dài nhất.",
@@ -301,14 +972,12 @@ const IDEA: Record<string, string> = {
   "cua-so-ba-khac": "Đếm số cửa sổ ba chữ liền mà ba chữ đôi một khác nhau.",
   "cua-so-k-khac": "Dòng một là k. Dòng hai là xâu chữ a, b, c. Đếm số đoạn dài đúng k mà các chữ trong đoạn đôi một khác nhau. Vì chỉ có ba chữ, đoạn dài hơn 3 luôn đếm 0.",
   "chu-con-thieu": "Bảng chữ cái có 26 chữ. Đếm số chữ chưa xuất hiện trong xâu.",
-  "du-26-chu": "In 1 nếu xâu chứa đủ 26 chữ cái thường, in 0 nếu còn thiếu.",
   "tu-mo-nguyen-am": "Đếm số từ bắt đầu bằng nguyên âm a, e, i, o hoặc u.",
   "do-dai-tu-thu-k": "Dòng một là k. Dòng hai là câu gồm a, b, c và dấu cách. In độ dài từ thứ k, tính từ 1. Nếu không đủ từ thì in 0.",
   "tong-vi-tri-nguyen-am": "Cộng các vị trí nguyên âm, tính từ 1. Nếu không có nguyên âm thì in 0.",
   "lech-nguyen-am": "Nếu có ít hơn hai nguyên âm thì in 0. Ngược lại in hiệu vị trí nguyên âm cuối trừ vị trí nguyên âm đầu.",
   "dem-chuyen-am": "Đi từ trái sang phải, mỗi lần loại chữ đổi giữa nguyên âm và phụ âm thì đếm một lần. Xâu không có dấu cách.",
   "ghep-thanh-doi-xung": "Có thể xếp lại các chữ của xâu thành một xâu đối xứng khi có không quá một chữ xuất hiện lẻ lần. In 1 nếu xếp được, in 0 nếu không.",
-  "doan-xen-dai": "Đoạn xen là đoạn chữ đứng liền mà hai chữ kề nhau luôn khác nhau. Tìm độ dài đoạn xen dài nhất.",
   "chu-xuat-hien-mot-lan": "Đếm số chữ cái khác nhau mà mỗi chữ đó xuất hiện đúng một lần.",
   "chu-chan-lan": "Đếm số chữ cái khác nhau mà số lần xuất hiện là số chẵn.",
   "cap-chu-giong": "Mỗi chữ xuất hiện f lần thì tạo được f nhân (f trừ 1) chia 2 cặp. Cộng số cặp của mọi chữ.",
@@ -319,7 +988,7 @@ const IDEA: Record<string, string> = {
   "vi-tri-am-dau": "Tìm vị trí nguyên âm đầu tiên, tính từ 1. Nếu không có thì in 0.",
   "dem-cum-nguyen-am": "Một cụm nguyên âm là một đoạn nguyên âm đứng liền. Đếm số cụm.",
   "ma-chu-dau": "Chữ a được tính là 1, chữ b là 2, tiếp tục đến z là 26. In mã của chữ đầu tiên.",
-  "ma-chu-cuoi": "In mã của chữ cuối, với a là 1 và z là 26.",
+  "vi-tri-chu-lap": "Đi từ trái sang phải, nhớ các chữ đã gặp. Dừng ở chữ đầu tiên đã từng xuất hiện trước đó. In vị trí đó tính từ 1. Nếu không chữ nào lặp thì in 0.",
   "ma-chu-lon": "Tìm chữ đứng sau cùng trong bảng chữ cái rồi đổi thành mã, a là 1 và z là 26.",
   "ma-chu-nho": "Tìm chữ đứng trước cùng trong bảng chữ cái rồi đổi thành mã, a là 1.",
   "tong-ma-chu": "Cộng mã của mọi chữ, với a là 1 và z là 26.",
@@ -336,16 +1005,15 @@ const IDEA: Record<string, string> = {
   "dem-chu-a-dau-tu": "Đếm số từ bắt đầu bằng đúng chữ a.",
   "so-chu-khac-chu-dau": "Đếm số loại chữ khác với chữ đầu tiên. Chữ đầu không được tính vào số loại đó.",
   "dem-lap-phuong": "Số lập phương dương là 1, 8, 27 và các số cùng dạng. Đếm các số lập phương dương không vượt quá n.",
-  "dem-so-tam-giac": "Số tam giác thứ k bằng k nhân (k cộng 1) chia 2. Đếm các số tam giác dương không vượt quá n.",
-  "dem-so-nam-giac": "Số năm giác thứ k bằng k nhân (3 nhân k trừ 1) chia 2. Đếm các số năm giác dương không vượt quá n.",
+  "dem-so-tam-giac": "Đếm các số tam giác dương không vượt quá n.",
+  "dem-so-nam-giac": "Đếm các số năm giác dương không vượt quá n.",
   "dem-boi-3-hoac-5": "Đếm các số từ 1 đến n chia hết cho 3 hoặc cho 5. Số chia hết cho cả hai chỉ tính một lần.",
   "tong-tu-l-den-r": "Cộng mọi số nguyên từ L đến R, kể cả hai đầu. L không lớn hơn R.",
   "dem-chinh-phuong-doan": "Đếm số chính phương từ L đến R, kể cả hai đầu. Số 1 là chính phương.",
   "so-cach-gom-tien": "Có các tờ 1 đồng, 5 đồng và 10 đồng, dùng bao nhiêu tờ cũng được. Thứ tự các tờ không làm đổi cách. Đếm số cách gom đúng n đồng.",
-  "so-doi-xung-k-chu": "Số có đúng k chữ số và đọc xuôi giống đọc ngược, không có chữ số 0 ở đầu. Có đúng 9 nhân 10 mũ phần nguyên của (k trừ 1) chia 2 số như vậy.",
+  "so-doi-xung-k-chu": "Số có đúng k chữ số và đọc xuôi giống đọc ngược, không có chữ số 0 ở đầu.",
   "dem-so-uoc": "Đếm số ước dương của n. Số 1 có đúng một ước là chính nó.",
   "dem-uoc-le": "Đếm số ước dương lẻ của n.",
-  "dem-uoc-chan": "Đếm số ước dương chẵn của n. Nếu n lẻ thì in 0.",
   "bac-mu-lon": "Phân tích n thành thừa số nguyên tố. In số mũ lớn nhất. Số 1 không có thừa số nguyên tố nên in 0.",
   "dem-cap-tong-chan": "Đếm số cặp số khác nhau từ 1 đến n mà tổng hai số là số chẵn. Hai số cùng chẵn hoặc cùng lẻ thì tổng chẵn.",
   "dem-cap-tong-le": "Đếm số cặp số khác nhau từ 1 đến n mà tổng hai số là số lẻ. Một số chẵn và một số lẻ thì tổng lẻ.",
@@ -354,7 +1022,6 @@ const IDEA: Record<string, string> = {
   "mu-trong-giai-thua": "Cho n và p, với p lớn hơn 1. Cộng n chia p, rồi n chia p nhân p, rồi tiếp tục cho đến khi lũy thừa vượt n. Nếu p nhỏ hơn 2 thì in 0.",
   "dem-khong-lap-chu": "Đếm các số từ 1 đến n mà các chữ số đôi một khác nhau.",
   "dem-toan-chu-chan": "Đếm các số từ 1 đến n mà mọi chữ số đều chẵn. Chữ số 0 là chữ số chẵn.",
-  "dem-toan-chu-le": "Đếm các số từ 1 đến n mà mọi chữ số đều lẻ.",
   "dem-chu-tang": "Đếm các số từ 1 đến n mà các chữ số tăng nghiêm ngặt từ trái sang phải.",
   "dem-hanh-phuc-den": "Một số hạnh phúc khi thay nó bằng tổng bình phương các chữ số, lặp lại, rồi tới 1. Đếm các số hạnh phúc từ 1 đến n.",
   "dem-fibonacci-khong-vuot": "Dãy Fibonacci bắt đầu 1, 1, rồi mỗi số sau bằng tổng hai số trước. Đếm các giá trị khác nhau trong dãy mà không vượt quá n.",
@@ -369,7 +1036,6 @@ const IDEA: Record<string, string> = {
   "dem-bat-dau-bang-1": "Đếm các số từ 1 đến n có chữ số trái nhất bằng 1.",
   "dem-ket-thuc-bang-1": "Đếm các số từ 1 đến n có chữ số hàng đơn vị bằng 1.",
   "dem-chu-so-1": "Đếm tổng số lần chữ số 1 xuất hiện khi viết mọi số từ 1 đến n. Không thêm chữ số 0 ở đầu.",
-  "dem-chu-so-0-giua": "Đếm tổng số lần chữ số 0 xuất hiện khi viết mọi số từ 1 đến n. Không đếm chữ số 0 giả ở đầu.",
   "dem-chia-ba-du-mot": "Đếm các số từ 1 đến n chia 3 dư 1.",
   "tong-chia-ba-du-mot": "Cộng các số từ 1 đến n chia 3 dư 1. Nếu không có số nào thì in 0.",
   "cach-buoc-mot-hai-ba": "Một cầu thang có n bậc. Mỗi bước được bước 1, 2 hoặc 3 bậc. Hai cách khác thứ tự bước được tính khác nhau. Đếm số cách lên đúng n bậc.",
@@ -378,18 +1044,16 @@ const IDEA: Record<string, string> = {
   "dem-cap-pitago": "Đếm số bộ ba 1 ≤ a ≤ b < c ≤ n sao cho a nhân a cộng b nhân b bằng c nhân c.",
   "dem-tong-hai-binh": "Đếm số cách viết n thành x nhân x cộng y nhân y với 0 ≤ x ≤ y. Thứ tự x, y không đổi cách nếu đã sắp x không lớn hơn y.",
   "dem-tu-hinh-den": "Số tự hình là số xuất hiện ở cuối bình phương của chính nó. Đếm các số tự hình từ 1 đến n.",
-  "so-mu-cua-nam": "Đếm số lần chia hết n cho 5 cho đến khi không còn chia hết. Nếu n không chia hết cho 5 thì in 0.",
   "dem-xen-ke-chan-le": "Đếm các số từ 1 đến n mà các chữ số lần lượt đổi tính chẵn lẻ. Số một chữ số luôn được tính.",
   "dem-chu-so-bang-nhau": "Đếm các số từ 1 đến n mà mọi chữ số giống nhau, như 7, 11, 55 hoặc 222.",
   "dem-tang-dung-mot": "Đếm các số từ 1 đến n mà mỗi chữ số sau lớn hơn chữ số trước đúng 1, như 12, 89 hoặc 567. Số một chữ số cũng được tính.",
   "tong-lap-phuong-nho": "Cộng các số lập phương dương không vượt quá n. Không cộng 0.",
   "cap-nguyen-to-sinh-doi": "Hai số nguyên tố hơn kém nhau 2 được gọi là một cặp sinh đôi. Đếm số cặp mà số lớn hơn không vượt quá n.",
   "dem-tong-chu-chan": "Đếm các số từ 1 đến n có tổng chữ số là số chẵn.",
-  "dem-tong-chu-chia-ba": "Đếm các số từ 1 đến n có tổng chữ số chia hết cho 3.",
   "dem-so-co-chu-0": "Đếm các số từ 1 đến n có ít nhất một chữ số 0.",
   "so-chu-nhat": "Có a ngày liên tiếp. Ngày đầu là thứ b, với 0 là chủ nhật và 6 là thứ bảy, rồi lặp lại. Đếm số ngày chủ nhật.",
-  "so-k-chu-chia-ba": "Đếm các số có đúng k chữ số và chia hết cho 3. Không tính số 0 ở đầu. Kết quả bằng 3 nhân 10 mũ (k trừ 1).",
-  "so-k-chu-chia-chin": "Đếm các số có đúng k chữ số và chia hết cho 9. Kết quả bằng 10 mũ (k trừ 1).",
+  "so-k-chu-chia-ba": "Đếm các số có đúng k chữ số và chia hết cho 3. Không tính số 0 ở đầu.",
+  "so-k-chu-chia-chin": "Đếm các số có đúng k chữ số và chia hết cho 9.",
   "dem-bit-chan": "Đếm các số từ 1 đến n có số chữ số 1 trong dạng nhị phân là số chẵn.",
   "dem-lon-hon-so-dao": "Đảo các chữ số của một số rồi bỏ chữ số 0 ở đầu. Đếm các số từ 1 đến n lớn hơn đúng số đảo của nó.",
   "dem-chia-het-chu-cuoi": "Xét các số từ 1 đến n có chữ số cuối khác 0. Đếm số nào chia hết cho chính chữ số cuối của nó.",
@@ -399,13 +1063,10 @@ const IDEA: Record<string, string> = {
   "tong-fib-chan": "Cộng các giá trị Fibonacci chẵn khác nhau không vượt quá n. Dãy bắt đầu bằng 1, 1.",
   "dem-buoc-cong-chu": "Mỗi bước thay n bằng tổng các chữ số của n. Đếm số bước cho đến khi n còn một chữ số.",
   "dem-cach-lat-dong": "Có n viên bi xếp một hàng, giá trị không cần nhập vì mỗi cách chỉ quan tâm số viên lấy. Mỗi lượt lấy một viên ở một trong hai đầu. Đếm số cách lấy hết n viên. Hai thứ tự đầu khác nhau là hai cách.",
-  "dem-chia-4-du-2": "Xét các số từ 1 đến n. Một số được đếm khi chia cho 4 được số dư 2, như 2, 6 và 10.",
-  "dem-chia-6-du-1": "Xét các số từ 1 đến n. Một số được đếm khi chia cho 6 được số dư 1, như 1, 7 và 13.",
-  "dem-mu-hai-den": "Đếm các lũy thừa của 2 không vượt quá n, bắt đầu từ 2 mũ 0 bằng 1 nếu 1 không vượt quá n.",
+  "dem-mu-hai-den": "Làm đúng quy tắc đã nghe, từng bước, chỉ với số tự nhiên.",
   "ban-cuoi-vong-tron": "Có a bạn đứng thành vòng, đánh số từ 1 theo chiều kim đồng hồ. Đếm từ bạn số 1, đủ b bạn còn lại thì bạn đó rời vòng và bạn kế tiếp bắt đầu lại từ một. Lặp lại đến khi còn một bạn.",
-  "thap-ha-noi": "Có n đĩa xếp đúng thứ tự ở cọc đầu. Mỗi bước chuyển một đĩa, không đặt đĩa to lên đĩa nhỏ. Số bước ít nhất để chuyển cả tháp sang cọc thứ ba là 2 mũ n, rồi bớt 1.",
+  "thap-ha-noi": "Có n đĩa xếp đúng thứ tự ở cọc đầu. Mỗi bước chuyển một đĩa, không đặt đĩa to lên đĩa nhỏ.",
   "tro-lay-mot-hai": "Một đống có n viên bi. Hai bạn lần lượt lấy 1 hoặc 2 viên. Bạn nào lấy viên cuối thì thắng. Bạn đi trước thắng khi n không chia hết cho 3. In 1 nếu bạn đi trước thắng, in 0 nếu không.",
-  "tro-lay-mot-hai-ba": "Đống có n viên. Mỗi lượt được lấy 1, 2 hoặc 3 viên. Bạn lấy viên cuối thắng. Bạn đi trước thắng khi n không chia hết cho 4. In 1 nếu thắng, in 0 nếu thua.",
   "thoi-gian-cho": "Các bạn xếp một hàng, thời gian phục vụ từng bạn là các số đã cho, làm lần lượt từ đầu hàng. Bạn đứng sau phải chờ hết phần của những bạn phía trước. Tính tổng thời gian chờ của cả hàng, không cộng thời gian đang được phục vụ.",
   "giu-vi-tri-chan": "Có n bạn xếp hàng, số từ 1 đến n. Mỗi vòng giữ lại những bạn đang đứng ở vị trí chẵn, tính từ 1 trên hàng còn lại, rồi xếp chặt lại. Lặp đến khi còn một bạn.",
   "robot-trai-phai": "Robot đứng ở vạch 0, bên trái là tường. Chữ R là bước sang phải một ô. Chữ L là bước sang trái, nhưng nếu đang ở 0 thì đứng yên. Tính vị trí sau cùng.",
@@ -432,7 +1093,6 @@ const IDEA: Record<string, string> = {
   "hai-xuc-xac": "Tung hai con xúc xắc, mỗi con từ 1 đến 6. Đếm số cách để tổng hai mặt bằng n. Nếu n nhỏ hơn 2 hoặc lớn hơn 12 thì không có cách nào.",
   "oan-tu-ti-cap": "Xâu chỉ gồm a, b, c. Xét từng cặp không chồng nhau: vị trí 1 với 2, 3 với 4, và cứ thế. a thắng c, b thắng a, c thắng b. Đếm số cặp mà chữ bên trái thắng chữ bên phải. Nếu còn lẻ một chữ thì bỏ chữ đó.",
   "suc-chua-phong": "Xâu gồm chữ i và o. i là một bạn bước vào, o là một bạn bước ra. Nếu phòng đang trống thì chữ o không làm gì. Ghi lại số bạn đông nhất từng có trong phòng.",
-  "tro-lay-toi-bon": "Đống có n viên. Mỗi lượt được lấy 1, 2, 3 hoặc 4 viên. Bạn lấy viên cuối thì thắng. Bạn đi trước thắng khi n không chia hết cho 5. In 1 nếu thắng, in 0 nếu thua.",
   "ai-ve-truoc": "Hai bạn chạy quãng đường dài c. Bạn thứ nhất mỗi đơn vị thời gian chạy được a, bạn thứ hai chạy được b. Thời gian là số nguyên làm tròn lên của c chia vận tốc. In 1 nếu bạn thứ nhất về trước, in 2 nếu bạn thứ hai về trước, in 0 nếu hòa.",
   "chu-so-cuoi-bieu-thuc": "Tính a cộng với tích của b và c, rồi chỉ giữ chữ số hàng đơn vị.",
   "cham-boi-muoi": "Cộng dãy từ trái sang phải. Mỗi lần tổng đang có chia hết cho 10 thì đếm một lần. In số lần như vậy.",
@@ -495,7 +1155,6 @@ const IDEA: Record<string, string> = {
   "tong-k-so-lon": "Sắp dãy giảm dần. Cộng k số đầu. Nếu k lớn hơn số phần tử thì cộng cả dãy. In tổng đó.",
   "tong-xen-ke": "Sắp dãy giảm dần. Cộng các số ở vị trí 1, 3, 5, tính từ 1. In tổng đó.",
   "mua-hai-tang-mot": "Sắp giá giảm dần. Trong mỗi nhóm ba món, món rẻ nhất được tặng. Món đứng ở vị trí 3, 6, 9 tính từ 1 không phải trả. In số tiền phải trả.",
-  "qua-duoc-tang": "Sắp giá giảm dần. Cứ mua hai món thì món thứ ba được tặng. In tổng giá các món được tặng, là các vị trí 3, 6, 9 tính từ 1.",
   "giam-gia-k-mon": "Sắp giá giảm dần. k món đầu, hoặc cả dãy nếu k lớn hơn, chỉ phải trả một nửa giá, lấy phần nguyên. Các món còn lại trả đủ. In tổng tiền.",
   "cap-tong-khong-vuot": "Sắp dãy tăng dần. Đếm số cặp hai vị trí khác nhau có tổng không vượt quá k. Hai con trỏ đi từ hai đầu.",
   "cap-tong-sat-k": "Sắp dãy tăng dần. Tìm tổng lớn nhất của hai vị trí khác nhau mà tổng không vượt quá k. Nếu không có cặp nào thì in 0.",
@@ -536,7 +1195,6 @@ const IDEA: Record<string, string> = {
   "o-to-nhat": "Tìm số lớn nhất xuất hiện trên bảng.",
   "o-be-nhat": "Tìm số nhỏ nhất xuất hiện trên bảng.",
   "dem-o-chan-tren-bang": "Số 0 cũng là số chẵn. Đếm số ô chẵn trên bảng.",
-  "dem-o-le-tren-bang": "Đếm số ô lẻ trên bảng.",
   "tong-dong-dau": "Chỉ cộng các ô ở dòng đầu tiên của bảng.",
   "tong-cot-mot": "Chỉ cộng các ô ở cột đầu tiên của bảng.",
   "dem-cap-bang-ngang": "Hai ô đứng cạnh nhau trên cùng một dòng và bằng nhau thì tính là một cặp. Đếm số cặp như vậy.",
@@ -545,7 +1203,7 @@ const IDEA: Record<string, string> = {
   "so-lop-vien": "Một sân a hàng và b cột có thể bóc từng lớp viền. Số lớp bằng phần nguyên của cạnh ngắn hơn chia 2.",
   "o-giua-khi-le": "Nếu cả số hàng và số cột đều lẻ thì bảng có đúng một ô giữa. Khi đó in 1, nếu không thì in 0.",
   "quan-xe-chieu": "Bàn cờ a hàng a cột. Quân xe đứng ở hàng b cột c. Nếu ô đó không nằm trên bàn thì in 0. Ngược lại xe chiếu mọi ô khác cùng hàng hoặc cùng cột.",
-  "vi-tri-ghe-hang": "Hàng ghế có c cột. Ghế hàng a, cột b được đánh số từ 1 theo từng hàng. Số ghế là (a trừ 1) nhân c rồi cộng b.",
+  "vi-tri-ghe-hang": "Hàng ghế có c cột. Ghế hàng a, cột b được đánh số từ 1 theo từng hàng.",
   "tong-vien-bang": "Cộng các ô nằm trên bốn cạnh của bảng. Ô góc chỉ được cộng một lần.",
   "tong-cheo-xuoi": "Đường chéo xuôi gồm các ô mà số dòng bằng số cột, tính từ 1. Nếu bảng không vuông thì lấy đến hết cạnh ngắn.",
   "tong-cheo-nguoc": "Đường chéo ngược đi từ phải sang trái. Ở dòng i, lấy cột m trừ i, chỉ khi cột đó còn nằm trong bảng và dòng không vượt quá số cột.",
@@ -562,7 +1220,7 @@ const IDEA: Record<string, string> = {
   "hieu-o-to-be": "Lấy ô lớn nhất trên bảng trừ ô nhỏ nhất.",
   "tong-tru-o-to": "Cộng mọi ô rồi bỏ đi đúng một ô lớn nhất. Nếu có nhiều ô cùng lớn thì chỉ bỏ một ô.",
   "dem-dong-deu": "Một dòng đều nhau khi mọi ô trên dòng đó bằng nhau. Đếm số dòng như vậy.",
-  "so-o-vuong-con": "Trên sân a hàng b cột, một hình vuông con cạnh k đếm được (a trừ k cộng 1) nhân (b trừ k cộng 1) vị trí. Cộng mọi cạnh k từ 1 đến cạnh ngắn hơn.",
+  "so-o-vuong-con": "Cộng mọi cạnh k từ 1 đến cạnh ngắn hơn.",
   "quan-vua-chieu": "Vua đứng ở hàng b cột c trên bàn a hàng a cột. Vua chiếu các ô kề cạnh hoặc kề góc, không tính ô đang đứng. Ô ngoài bàn thì in 0.",
   "nuoc-nhay-cua-ma": "Mã nhảy hình chữ L: một ô một hướng và hai ô hướng vuông góc. Đếm số nước còn rơi trên bàn a hàng a cột khi mã đứng ở hàng b cột c. Ô ngoài bàn thì in 0.",
   "quan-tuong-chieu": "Tượng đi chéo và không bị chặn vì bàn trống. Đếm số ô tượng chiếu được khi đứng ở hàng b cột c trên bàn vuông cạnh a. Ô ngoài bàn thì in 0.",
@@ -594,13 +1252,34 @@ const IDEA: Record<string, string> = {
   "tong-hai-duong-cheo": "Cộng các ô thuộc chéo xuôi hoặc chéo ngược. Ô nằm trên cả hai đường chỉ được cộng một lần.",
   "dem-cot-toan-0": "Đếm số cột mà mọi ô đều bằng 0.",
   "dem-cot-co-duong": "Đếm số cột có ít nhất một ô lớn hơn 0.",
+  "tong-chu-dau-cuoi": "Lấy chữ số tận cùng bên trái và chữ số tận cùng bên phải của n rồi cộng hai chữ số ấy.",
+  "tong-vuot-truoc": "Đi từ số thứ hai. Nếu số đang xét lớn hơn số đứng ngay trước nó thì cộng số đang xét vào tổng. Số đầu không cộng.",
+  "vi-tri-bat-giam": "Tìm vị trí đầu tiên, tính từ 1, mà số ở đó nhỏ hơn số đứng ngay trước. Nếu dãy không chỗ nào giảm thì in 0.",
+  "dem-xuat-hien-mot": "Trong dãy, đếm những giá trị xuất hiện đúng một lần. Giá trị lặp lại từ hai lần trở lên thì không đếm.",
+  "dem-doi-huong": "Nhìn ba số liền nhau. Nếu số giữa không bằng hai số bên và hướng đi đổi từ tăng sang giảm hoặc từ giảm sang tăng thì đếm một lần.",
+  "so-cum-lien": "Một cụm là đoạn dài nhất gồm cùng một chữ đứng liền. Đếm có bao nhiêu cụm như thế trong xâu.",
+  "doan-khac-dai": "Tìm đoạn con liền nhau dài nhất mà không có chữ nào lặp lại trong đoạn đó. In độ dài đoạn tìm được.",
+  "tu-chu-kep": "Một từ có chữ kép khi có hai chữ giống nhau đứng liền, như aa hoặc bb. Đếm số từ như thế trong câu.",
+  "tong-chu-chan-n": "Tách từng chữ số của n. Chỉ cộng các chữ số chẵn. Chữ số lẻ bỏ qua. Nếu không có chữ số chẵn thì in 0.",
+  "dem-chu-khac-n": "Xét các chữ số xuất hiện trong n. Mỗi chữ số khác nhau chỉ tính một lần, dù viết nhiều lần.",
+  "uoc-le-lon": "Cứ chia hết cho 2 thì chia đôi n. Khi không còn chia hết cho 2, số còn lại chính là ước lẻ lớn nhất.",
+  "chenh-chu-ke": "Lấy từng cặp chữ số đứng cạnh nhau trong n. Cộng độ chênh của mỗi cặp, là chữ số lớn hơn trừ chữ số nhỏ hơn. Số có một chữ số thì không có cặp nào, kết quả bằng 0.",
+  "so-lon-khong-lap": "Tìm số lớn nhất không vượt quá n mà các chữ số đôi một khác nhau. Đi lùi từ n, số nào lặp chữ số thì bỏ qua.",
+  "chu-so-nhieu": "Đếm số lần mỗi chữ số từ 0 đến 9 xuất hiện trong n. Chọn chữ số xuất hiện nhiều lần nhất. Nếu hòa thì lấy chữ số nhỏ hơn.",
+  "tong-chu-vi-le": "Đánh số vị trí chữ số từ trái sang, bắt đầu bằng 1. Cộng các chữ số đứng ở vị trí lẻ. Vị trí chẵn không cộng.",
+  "den-nhay-luot": "Có a bóng đèn, lúc đầu đều tắt. Lượt t, với t từ 1 đến b, bật hoặc tắt mọi đèn có số chia hết cho t. Đèn đang tắt thì bật, đang bật thì tắt. In số đèn còn bật sau lượt b.",
+  "so-ngay-doc-them": "Còn a trang. Ngày đầu đọc b trang, mỗi ngày sau đọc nhiều hơn ngày trước đúng một trang. Đếm số ngày để đọc hết.",
+  "so-cap-cung-gia": "Các món có giá là số từ 1 đến 40. Ghép mỗi hai món cùng giá thành một cặp. Một món chỉ vào một cặp. In số cặp ghép được.",
+  "lon-nhat-cheo": "Trên bảng n dòng m cột, xét các ô có số dòng bằng số cột. Chọn số lớn nhất trong các ô đó.",
 };
 
 export function explainGoc(id: string, input: string, output: string): string {
   const data = input.trim().replace(/\n/g, ' ');
   const result = output.trim().replace(/\n/g, ' | ');
-  const extra = traceGoc(id, input);
-  return `${extra}${IDEA[id] ?? ''} Với dữ liệu ${data}, kết quả là ${result}.`;
+  const walk = walkGoc(WALK[id] || 'gen', input, output);
+  const rule = (RULE[id] || '').trim();
+  const extra = rule ? rule : 'Giữ đúng quy tắc của đề, không đổi các số đã cho.';
+  return `${walk} ${extra} Với dữ liệu ${data}, kết quả là ${result}.`;
 }
 
 export function solveGoc(id: string, input: string): string {
@@ -743,11 +1422,6 @@ return String(out);
     case "dem-chu-so-chan": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; for (const ch of n.toString()) if (Number(ch) % 2 === 0) c++; const out = c;
-return String(out);
-    }
-    case "dem-chu-so-le": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; for (const ch of n.toString()) if (Number(ch) % 2 === 1) c++; const out = c;
 return String(out);
     }
     case "chu-so-ben-trai": {
@@ -1265,19 +1939,9 @@ const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].tr
 let c = 0n; for (const x of a) if (x % 2n === 0n) c++; const out = c;
 return String(out);
     }
-    case "dem-so-le-day": {
-const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
-let c = 0n; for (const x of a) if (x % 2n === 1n) c++; const out = c;
-return String(out);
-    }
     case "tong-so-chan-day": {
 const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
 let s = 0n; for (const x of a) if (x % 2n === 0n) s += x; const out = s;
-return String(out);
-    }
-    case "tong-so-le-day": {
-const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
-let s = 0n; for (const x of a) if (x % 2n === 1n) s += x; const out = s;
 return String(out);
     }
     case "hieu-lon-nho": {
@@ -1288,11 +1952,6 @@ return String(out);
     case "day-tang-chat": {
 const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
 let ok = 1n; for (let i = 1; i < a.length; i++) if (a[i] <= a[i - 1]) ok = 0n; const out = ok;
-return String(out);
-    }
-    case "day-khong-giam": {
-const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
-let ok = 1n; for (let i = 1; i < a.length; i++) if (a[i] < a[i - 1]) ok = 0n; const out = ok;
 return String(out);
     }
     case "dem-cap-tang-ke": {
@@ -1418,11 +2077,6 @@ return String(out);
     case "tong-vi-tri-le": {
 const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
 let s = 0n; for (let i = 0; i < a.length; i++) if ((i + 1) % 2 === 1) s += a[i]; const out = s;
-return String(out);
-    }
-    case "tong-vi-tri-chan": {
-const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
-let s = 0n; for (let i = 0; i < a.length; i++) if ((i + 1) % 2 === 0) s += a[i]; const out = s;
 return String(out);
     }
     case "trung-binh-nguyen-day": {
@@ -1660,11 +2314,6 @@ const s = input.trim();
 let c = 0n; for (let i = 0; i + 1 < s.length; i++) if (s[i] === 'a' && s[i + 1] === 'b') c++; const out = c;
 return String(out);
     }
-    case "dem-khac-ke-xau": {
-const s = input.trim();
-let c = 0n; for (let i = 1; i < s.length; i++) if (s[i] !== s[i - 1]) c++; const out = c;
-return String(out);
-    }
     case "dem-giong-ke-xau": {
 const s = input.trim();
 let c = 0n; for (let i = 1; i < s.length; i++) if (s[i] === s[i - 1]) c++; const out = c;
@@ -1765,11 +2414,6 @@ const s = input.trim();
 const out = 26n - BigInt(new Set(s).size);
 return String(out);
     }
-    case "du-26-chu": {
-const s = input.trim();
-const out = new Set(s).size === 26 ? 1n : 0n;
-return String(out);
-    }
     case "tu-mo-nguyen-am": {
 const s = input.trim();
 const parts = s.split(' ').filter((p) => p.length > 0); let c = 0n; for (const p of parts) if ('aeiou'.includes(p[0])) c++; const out = c;
@@ -1798,11 +2442,6 @@ return String(out);
     case "ghep-thanh-doi-xung": {
 const s = input.trim();
 const freq = new Map(); for (const ch of s) freq.set(ch, (freq.get(ch) ?? 0n) + 1n); let odd = 0n; for (const v of freq.values()) if (v % 2n === 1n) odd++; const out = odd <= 1n ? 1n : 0n;
-return String(out);
-    }
-    case "doan-xen-dai": {
-const s = input.trim();
-let best = 1n; let cur = 1n; for (let i = 1; i < s.length; i++) { cur = s[i] !== s[i - 1] ? cur + 1n : 1n; if (cur > best) best = cur; } const out = best;
 return String(out);
     }
     case "chu-xuat-hien-mot-lan": {
@@ -1855,9 +2494,9 @@ const s = input.trim();
 const out = BigInt(s.charCodeAt(0) - 96);
 return String(out);
     }
-    case "ma-chu-cuoi": {
+    case "vi-tri-chu-lap": {
 const s = input.trim();
-const out = BigInt(s.charCodeAt(s.length - 1) - 96);
+let ans = 0n; let seen = ''; for (let i = 0; i < s.length; i++) { if (seen.includes(s[i])) { ans = BigInt(i + 1); break; } seen += s[i]; } const out = ans;
 return String(out);
     }
     case "ma-chu-lon": {
@@ -1985,11 +2624,6 @@ const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; for (let i = 1n; i <= n; i++) if (n % i === 0n && i % 2n === 1n) c++; const out = c;
 return String(out);
     }
-    case "dem-uoc-chan": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; for (let i = 1n; i <= n; i++) if (n % i === 0n && i % 2n === 0n) c++; const out = c;
-return String(out);
-    }
     case "bac-mu-lon": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let x = n; let best = 0n; let i = 2n; while (i * i <= x) { let e = 0n; while (x % i === 0n) { x /= i; e++; } if (e > best) best = e; i++; } if (x > 1n && best < 1n) best = 1n; const out = best;
@@ -2028,11 +2662,6 @@ return String(out);
     case "dem-toan-chu-chan": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; for (let x = 1n; x <= n; x++) { let y = x; let ok = 1n; while (y > 0n) { if ((y % 10n) % 2n === 1n) ok = 0n; y /= 10n; } c += ok; } const out = c;
-return String(out);
-    }
-    case "dem-toan-chu-le": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; for (let x = 1n; x <= n; x++) { let y = x; let ok = 1n; while (y > 0n) { if ((y % 10n) % 2n === 0n) ok = 0n; y /= 10n; } c += ok; } const out = c;
 return String(out);
     }
     case "dem-chu-tang": {
@@ -2105,11 +2734,6 @@ const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; for (let x = 1n; x <= n; x++) { let y = x; while (y > 0n) { if (y % 10n === 1n) c++; y /= 10n; } } const out = c;
 return String(out);
     }
-    case "dem-chu-so-0-giua": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; for (let x = 1n; x <= n; x++) { let y = x; while (y > 0n) { if (y % 10n === 0n) c++; y /= 10n; } } const out = c;
-return String(out);
-    }
     case "dem-chia-ba-du-mot": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 const out = (n + 2n) / 3n;
@@ -2150,11 +2774,6 @@ const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; for (let x = 1n; x <= n; x++) { let m = 1n; let t = x; while (t > 0n) { m *= 10n; t /= 10n; } if ((x * x) % m === x) c++; } const out = c;
 return String(out);
     }
-    case "so-mu-cua-nam": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; let x = n; while (x % 5n === 0n && x > 0n) { x /= 5n; c++; } const out = c;
-return String(out);
-    }
     case "dem-xen-ke-chan-le": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; for (let x = 1n; x <= n; x++) { const digs = []; let y = x; while (y > 0n) { digs.push(y % 10n); y /= 10n; } digs.reverse(); let ok = 1n; for (let i = 1; i < digs.length; i++) if ((digs[i] % 2n) === (digs[i - 1] % 2n)) ok = 0n; c += ok; } const out = c;
@@ -2183,11 +2802,6 @@ return String(out);
     case "dem-tong-chu-chan": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; for (let x = 1n; x <= n; x++) { let s = 0n; let y = x; while (y > 0n) { s += y % 10n; y /= 10n; } if (s % 2n === 0n) c++; } const out = c;
-return String(out);
-    }
-    case "dem-tong-chu-chia-ba": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; for (let x = 1n; x <= n; x++) { let s = 0n; let y = x; while (y > 0n) { s += y % 10n; y /= 10n; } if (s % 3n === 0n) c++; } const out = c;
 return String(out);
     }
     case "dem-so-co-chu-0": {
@@ -2255,16 +2869,6 @@ const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 const nn = Number(n); const dp = Array.from({length: nn}, () => Array(nn).fill(0n)); for (let i = 0; i < nn; i++) dp[i][i] = 1n; for (let length = 2; length <= nn; length++) for (let i = 0; i + length <= nn; i++) { const j = i + length - 1; dp[i][j] = dp[i + 1][j] + dp[i][j - 1]; } const out = dp[0][nn - 1];
 return String(out);
     }
-    case "dem-chia-4-du-2": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; for (let x = 1n; x <= n; x++) if (x % 4n === 2n) c++; const out = c;
-return String(out);
-    }
-    case "dem-chia-6-du-1": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-let c = 0n; for (let x = 1n; x <= n; x++) if (x % 6n === 1n) c++; const out = c;
-return String(out);
-    }
     case "dem-mu-hai-den": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 let c = 0n; let x = 1n; while (x <= n) { c++; if (x > n / 2n) break; x *= 2n; } const out = c;
@@ -2283,11 +2887,6 @@ return String(out);
     case "tro-lay-mot-hai": {
 const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
 const out = n % 3n === 0n ? 0n : 1n;
-return String(out);
-    }
-    case "tro-lay-mot-hai-ba": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-const out = n % 4n === 0n ? 0n : 1n;
 return String(out);
     }
     case "thoi-gian-cho": {
@@ -2418,11 +3017,6 @@ return String(out);
     case "suc-chua-phong": {
 const s = input.trim();
 let cur = 0n; let best = 0n; for (const ch of s) { if (ch === 'i') { cur++; if (cur > best) best = cur; } else if (cur > 0n) cur--; } const out = best;
-return String(out);
-    }
-    case "tro-lay-toi-bon": {
-const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
-const out = n % 5n === 0n ? 0n : 1n;
 return String(out);
     }
     case "ai-ve-truoc": {
@@ -2735,11 +3329,6 @@ const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].tr
 const b = a.slice().sort((p, q) => (p > q ? -1 : p < q ? 1 : 0)); let s = 0n; for (let i = 0; i < b.length; i++) if (i % 3 !== 2) s += b[i]; const out = s;
 return String(out);
     }
-    case "qua-duoc-tang": {
-const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
-const b = a.slice().sort((p, q) => (p > q ? -1 : p < q ? 1 : 0)); let s = 0n; for (let i = 2; i < b.length; i += 3) s += b[i]; const out = s;
-return String(out);
-    }
     case "giam-gia-k-mon": {
 const ls = input.trim().split(/\n/); const hk = ls[0].trim().split(/\s+/).map(BigInt); const n = hk[0], k = hk[1]; const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
 const b = a.slice().sort((p, q) => (p > q ? -1 : p < q ? 1 : 0)); const kk = k < BigInt(b.length) ? Number(k) : b.length; let s = 0n; for (let i = 0; i < b.length; i++) s += i < kk ? b[i] / 2n : b[i]; const out = s;
@@ -2938,11 +3527,6 @@ return String(out);
     case "dem-o-chan-tren-bang": {
 const ls = input.trim().split(/\n/); const nm = ls[0].trim().split(/\s+/).map(Number); const n = nm[0], m = nm[1]; const g = ls.slice(1, 1 + n).map(row => row.trim().split(/\s+/).filter(Boolean).map(BigInt));
 let c = 0n; for (const row of g) for (const x of row) if (x % 2n === 0n) c++; const out = c;
-return String(out);
-    }
-    case "dem-o-le-tren-bang": {
-const ls = input.trim().split(/\n/); const nm = ls[0].trim().split(/\s+/).map(Number); const n = nm[0], m = nm[1]; const g = ls.slice(1, 1 + n).map(row => row.trim().split(/\s+/).filter(Boolean).map(BigInt));
-let c = 0n; for (const row of g) for (const x of row) if (x % 2n === 1n) c++; const out = c;
 return String(out);
     }
     case "tong-dong-dau": {
@@ -3228,6 +3812,101 @@ return String(out);
     case "dem-cot-co-duong": {
 const ls = input.trim().split(/\n/); const nm = ls[0].trim().split(/\s+/).map(Number); const n = nm[0], m = nm[1]; const g = ls.slice(1, 1 + n).map(row => row.trim().split(/\s+/).filter(Boolean).map(BigInt));
 let c = 0n; for (let j = 0; j < m; j++) { let ok = 0n; for (let i = 0; i < n; i++) if (g[i][j] > 0n) ok = 1n; if (ok === 1n) c++; } const out = c;
+return String(out);
+    }
+    case "tong-chu-dau-cuoi": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+const t = n.toString(); const out = BigInt(t[0]) + BigInt(t[t.length - 1]);
+return String(out);
+    }
+    case "tong-vuot-truoc": {
+const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
+let s = 0n; for (let i = 1; i < a.length; i++) if (a[i] > a[i - 1]) s += a[i]; const out = s;
+return String(out);
+    }
+    case "vi-tri-bat-giam": {
+const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
+let ans = 0n; for (let i = 1; i < a.length; i++) { if (a[i] < a[i - 1]) { ans = BigInt(i + 1); break; } } const out = ans;
+return String(out);
+    }
+    case "dem-xuat-hien-mot": {
+const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
+let c = 0n; for (const x of a) { let t = 0; for (const y of a) if (y === x) t++; if (t === 1) c++; } const out = c;
+return String(out);
+    }
+    case "dem-doi-huong": {
+const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
+let c = 0n; for (let i = 2; i < a.length; i++) { const d1 = a[i - 1] - a[i - 2]; const d2 = a[i] - a[i - 1]; if (d1 !== 0n && d2 !== 0n && ((d1 > 0n) !== (d2 > 0n))) c++; } const out = c;
+return String(out);
+    }
+    case "so-cum-lien": {
+const s = input.trim();
+let c = 0n; let prev = ''; for (const ch of s) { if (ch !== prev) { c++; prev = ch; } } const out = c;
+return String(out);
+    }
+    case "doan-khac-dai": {
+const s = input.trim();
+let best = 0n; for (let i = 0; i < s.length; i++) { let seen = ''; for (let j = i; j < s.length; j++) { if (seen.includes(s[j])) break; seen += s[j]; const L = BigInt(j - i + 1); if (L > best) best = L; } } const out = best;
+return String(out);
+    }
+    case "tu-chu-kep": {
+const s = input.trim();
+let c = 0n; for (const w of s.split(' ')) { if (!w) continue; let ok = false; for (let i = 1; i < w.length; i++) if (w[i] === w[i - 1]) ok = true; if (ok) c++; } const out = c;
+return String(out);
+    }
+    case "tong-chu-chan-n": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+let s = 0n; let x = n; while (x > 0n) { const d = x % 10n; if (d % 2n === 0n) s += d; x /= 10n; } const out = s;
+return String(out);
+    }
+    case "dem-chu-khac-n": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+const out = BigInt(new Set(n.toString()).size);
+return String(out);
+    }
+    case "uoc-le-lon": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+let x = n; while (x % 2n === 0n) x /= 2n; const out = x;
+return String(out);
+    }
+    case "chenh-chu-ke": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+let s = 0n; let y = n; let prev = y % 10n; y /= 10n; while (y > 0n) { const d = y % 10n; const diff = d > prev ? d - prev : prev - d; s += diff; prev = d; y /= 10n; } const out = s;
+return String(out);
+    }
+    case "so-lon-khong-lap": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+let x = n; while (x > 0n) { let y = x; let seen = 0n; let ok = 1n; while (y > 0n) { const d = y % 10n; const bit = 1n << d; if ((seen & bit) !== 0n) ok = 0n; seen |= bit; y /= 10n; } if (ok === 1n) break; x--; } const out = x;
+return String(out);
+    }
+    case "chu-so-nhieu": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+const t = n.toString(); let best = -1; let bd = 0n; for (let d = 0; d <= 9; d++) { let c = 0; for (const ch of t) if (ch === String(d)) c++; if (c > best) { best = c; bd = BigInt(d); } } const out = bd;
+return String(out);
+    }
+    case "tong-chu-vi-le": {
+const n = BigInt((input.trim().split(/\s+/)[0]) || '0');
+const t = n.toString(); let s = 0n; for (let i = 0; i < t.length; i += 2) s += BigInt(t[i]); const out = s;
+return String(out);
+    }
+    case "den-nhay-luot": {
+const ps = input.trim().split(/\s+/).map(BigInt); const a = ps[0], b = ps[1];
+const on = Array(Number(a)).fill(0); for (let t = 1n; t <= b; t++) { for (let x = t; x <= a; x += t) on[Number(x - 1n)] ^= 1; } const out = BigInt(on.reduce((s, v) => s + v, 0));
+return String(out);
+    }
+    case "so-ngay-doc-them": {
+const ps = input.trim().split(/\s+/).map(BigInt); const a = ps[0], b = ps[1];
+let left = a; let day = 0n; let read = b; while (left > 0n) { left -= read; read += 1n; day++; } const out = day;
+return String(out);
+    }
+    case "so-cap-cung-gia": {
+const ls = input.trim().split(/\n/); const n = BigInt(ls[0]); const a = ls[1].trim().split(/\s+/).filter(Boolean).map(BigInt);
+let c = 0n; for (let v = 1n; v <= 40n; v++) { let t = 0n; for (const x of a) if (x === v) t++; c += t / 2n; } const out = c;
+return String(out);
+    }
+    case "lon-nhat-cheo": {
+const ls = input.trim().split(/\n/); const nm = ls[0].trim().split(/\s+/).map(Number); const n = nm[0], m = nm[1]; const g = ls.slice(1, 1 + n).map(row => row.trim().split(/\s+/).filter(Boolean).map(BigInt));
+let best = 0n; const t = n < m ? n : m; for (let i = 0; i < t; i++) if (g[i][i] > best) best = g[i][i]; const out = best;
 return String(out);
     }
     default: return '0';

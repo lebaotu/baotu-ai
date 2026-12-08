@@ -802,6 +802,11 @@ export function Studio() {
                   <p key={para}>{para}</p>
                 ))}
               </div>
+              {problem.ask ? (
+                <p>
+                  <b>Yêu cầu.</b> {problem.ask}
+                </p>
+              ) : null}
               <div className="spec">
                 <div>
                   <b>Dữ liệu vào</b>

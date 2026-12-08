@@ -4,5 +4,6 @@ Trường Tiểu học Huỳnh Ngọc Huệ
 Tác giả: Lê Bảo Tú — Giáo viên Tin học
 
 Mở file index.html bằng cách nhấp đúp.
-Giữ nguyên thư mục pyodide cạnh file để chấm Python khi không có mạng.
+Trình duyệt không cho tạo Worker từ đường dẫn file://. Trang tự chuyển sang Python chạy ngay trên trang nếu có pyodide/boot-data.js, hoặc Worker dạng Blob khi máy có mạng.
+Giữ nguyên thư mục pyodide cạnh file, kể cả boot-data.js, để chấm khi không có mạng.
 Kho có 525 bài gốc. Mỗi bài là một thuật toán, không nhân cốt truyện.

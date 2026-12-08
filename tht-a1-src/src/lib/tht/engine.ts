@@ -10,6 +10,7 @@ export type Built = {
   family: string;
   title: string;
   story: string[];
+  ask?: string;
   inputSpec: string;
   outputSpec: string;
   constraints: string[];

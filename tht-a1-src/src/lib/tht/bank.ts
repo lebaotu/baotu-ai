@@ -12,10 +12,10 @@ import {
   type TestCase,
 } from "./engine";
 import {
+  bandPhrase,
   bandsFor,
   explainOf,
   inRange,
-  limitText,
   makeInput,
   primaryMax,
   starterFor,
@@ -174,11 +174,14 @@ function edgeInput(shape: Shape, cap: number): string | null {
       return `${n} ${m}\n${Array(n).fill(row).join("\n")}\n`;
     }
     case "hm":
-      return "23 59\n";
+      return `23 ${Math.min(59, capN)}\n`;
     case "hmk":
-      return "23 59 300\n";
-    case "dates":
-      return "1 1 31 12\n";
+      return `23 59 ${Math.min(300, capN)}\n`;
+    case "dates": {
+      const m = Math.min(12, Math.max(1, capN));
+      const days = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      return `1 1 ${days[m]} ${m}\n`;
+    }
     case "iv": {
       const n = Math.min(shape.nMax, capN);
       if (n < shape.nMin) return null;
@@ -216,11 +219,65 @@ function edgeInput(shape: Shape, cap: number): string | null {
   }
 }
 
-function noteFor(shape: Shape, cap: number): string {
-  if (shape.k === "hm" || shape.k === "hmk" || shape.k === "dates") {
-    return "Dữ liệu đúng dạng giờ hoặc ngày trong giới hạn của đề.";
+function uselessSample(shape: Shape, input: string): boolean {
+  if (shape.k !== "arrk") return false;
+  const [n, k] = norm(input).split("\n")[0]?.split(/\s+/).map(Number) ?? [];
+  return (k ?? 0) > (n ?? 0);
+}
+
+function zeroAnswer(output: string): boolean {
+  const text = norm(output);
+  return text === "0" || /^0( 0)+$/.test(text);
+}
+
+function steadyInput(shape: Shape, cap: number): string | null {
+  const lim = Math.max(1, Math.floor(cap));
+  if (shape.k === "n") return `${Math.min(shape.max, Math.max(shape.min, lim))}\n`;
+  if (shape.k === "arr") {
+    const n = Math.min(shape.nMax, Math.max(shape.nMin, Math.min(lim, 6)));
+    const v = Math.min(shape.vMax, Math.max(shape.vMin, 1));
+    return `${n}\n${Array(n).fill(String(v)).join(" ")}\n`;
   }
-  return `Số chính của test không vượt quá ${fmtInt(cap)}.`;
+  if (shape.k === "arrk") {
+    const n = Math.min(shape.nMax, Math.max(shape.nMin, Math.min(lim, 6)));
+    const k = Math.min(shape.kMax, Math.max(shape.kMin, n));
+    const v = Math.min(shape.vMax, Math.max(shape.vMin, 1));
+    return `${n} ${k}\n${Array(n).fill(String(v)).join(" ")}\n`;
+  }
+  if (shape.k === "str" || shape.k === "chstr") {
+    const n = Math.min(shape.max, Math.max(shape.min, Math.min(lim, 6)));
+    const letters = shape.abc.replace(/ /g, "") || "ab";
+    return `${letters[0]!.repeat(n)}\n`;
+  }
+  return null;
+}
+
+function drawGoodSample(mold: Mold, rng: Rng, cap: number, seen: Set<string>, usedOut: Set<string>): TestCase | null {
+  let fallback: TestCase | null = null;
+  for (let i = 0; i < 240; i++) {
+    const got = acceptCase(mold, makeInput(mold.shape, rng, cap), cap, seen);
+    if (!got) continue;
+    if (uselessSample(mold.shape, got.input)) {
+      seen.delete(norm(got.input));
+      continue;
+    }
+    const out = norm(got.output);
+    if (usedOut.has(out)) {
+      seen.delete(norm(got.input));
+      continue;
+    }
+    if (zeroAnswer(got.output)) {
+      fallback = fallback ?? got;
+      seen.delete(norm(got.input));
+      continue;
+    }
+    return got;
+  }
+  if (fallback && !usedOut.has(norm(fallback.output))) {
+    seen.add(norm(fallback.input));
+    return fallback;
+  }
+  return drawCase(mold, rng, cap, seen);
 }
 
 function acceptCase(mold: Mold, raw: string, cap: number, seen: Set<string>): TestCase | null {
@@ -265,9 +322,19 @@ function materialize(meta: Meta, rng: Rng, points: number, fileStem: string, ind
   const bands = bandsFor(mold.diff, max);
   const seen = new Set<string>();
   const samples = [];
+  const usedOut = new Set<string>();
+  const exampleCap = Math.min(bands[1]!.cap, Math.max(bands[0]!.cap, Math.min(bands[1]!.cap, Math.max(bands[0]!.cap * 40, 80))));
   for (let i = 0; i < 2; i++) {
-    const got = drawCase(mold, rng, bands[0]!.cap, seen);
-    if (!got) throw new Error(`Không tạo được ví dụ cho ${meta.id}`);
+    let got = drawGoodSample(mold, rng, bands[0]!.cap, seen, usedOut);
+    if (!got || usedOut.has(norm(got.output))) {
+      got = drawGoodSample(mold, rng, exampleCap, seen, usedOut);
+    }
+    if (!got || usedOut.has(norm(got.output))) {
+      const steady = steadyInput(mold.shape, bands[1]!.cap);
+      if (steady) got = acceptCase(mold, steady, bands[1]!.cap, seen);
+    }
+    if (!got || usedOut.has(norm(got.output))) throw new Error(`Không tạo được ví dụ cho ${meta.id}`);
+    usedOut.add(norm(got.output));
     samples.push({
       ...got,
       explain: mold.explain ? mold.explain(got.input, got.output) : explainOf(mold.idea, got.input, got.output),
@@ -286,7 +353,12 @@ function materialize(meta: Meta, rng: Rng, points: number, fileStem: string, ind
       if (!got) throw new Error(`Không tạo được test cho ${meta.id}`);
       tests.push(got);
     }
-    return { label: `Subtest ${bandIndex + 1}`, percent: band.pct, note: noteFor(mold.shape, band.cap), tests };
+    return {
+      label: `Subtest ${bandIndex + 1}`,
+      percent: band.pct,
+      note: `Các test này ứng với ${bandPhrase(mold.shape, band.cap)}.`,
+      tests,
+    };
   });
   return {
     index,
@@ -295,9 +367,13 @@ function materialize(meta: Meta, rng: Rng, points: number, fileStem: string, ind
     family: mold.id,
     title: meta.title,
     story: meta.story,
+    ask: mold.goal,
     inputSpec: mold.inputSpec,
     outputSpec: mold.outputSpec,
-    constraints: [limitText(mold.shape), "Thời gian mỗi test không quá 2 giây."],
+    constraints: [
+      `Có 40% số test ứng với ${bandPhrase(mold.shape, bands[0]!.cap)}; 60% số test còn lại ứng với ${bandPhrase(mold.shape, bands[1]!.cap)}.`,
+      "Thời gian mỗi test không quá 2 giây.",
+    ],
     samples,
     subtasks,
     python: mold.python,
@@ -437,8 +513,19 @@ export function selfCheck(): string[] {
     const pyKey = mold.python.replace(/\s+/g, "");
     if (pyBodies.has(pyKey)) push(`Trùng thuật toán: ${mold.id}`);
     pyBodies.add(pyKey);
-    const text = `${mold.rule} ${(mold.story ?? []).join(" ")} ${mold.title ?? ""}`;
-    if (text.includes("Việc hôm nay")) push(`${mold.id}: câu chuyện cấm`);
+    const storyText = (mold.story ?? []).join(" ");
+    const storyWords = storyText.split(/\s+/).filter(Boolean);
+    if (storyWords.length < 60 || storyWords.length > 120) push(`${mold.id}: câu chuyện ${storyWords.length} chữ`);
+    const storyCount = mold.story?.length ?? 0;
+    if (storyCount < 4 || storyCount > 6) push(`${mold.id}: câu chuyện ${storyCount} câu`);
+    const lowStory = storyText.toLowerCase();
+    for (const ban of ["đang giải bài", "gặp bài ", "mở vở", "cần làm xong"]) {
+      if (lowStory.includes(ban)) push(`${mold.id}: còn câu khung`);
+    }
+    const bandPair = bandsFor(mold.diff, primaryMax(mold.shape));
+    if (bandPair[0] && bandPair[1] && bandPair[0].cap === bandPair[1].cap && primaryMax(mold.shape) > 1) {
+      push(`${mold.id}: hai subtest cùng giới hạn`);
+    }
     if ((mold.diff === "de" || mold.diff === "tb") && overEasy(mold.shape)) push(`${mold.id}: dễ hoặc trung bình vượt giới hạn`);
     if (mold.diff === "nc" && bandsFor(mold.diff, primaryMax(mold.shape))[0]?.pct !== 40) push(`${mold.id}: nâng cao thiếu subtest 40%`);
   }
@@ -483,10 +570,18 @@ export function selfCheck(): string[] {
         return { data, result };
       };
       problem.samples.forEach((sample, index) => {
-        const { data, result } = checkOne(sample.input, sample.output, bands[0]!.cap, `ví dụ ${index + 1}`);
+        const { data, result } = checkOne(sample.input, sample.output, bands[1]!.cap, `ví dụ ${index + 1}`);
         if (!sample.explain.includes(data) || !sample.explain.includes(result)) push(`${meta.id} ví dụ ${index + 1}: giải thích không khớp số liệu`);
         if (neg.test(sample.explain)) push(`${meta.id} ví dụ ${index + 1}: lời giải thích có số âm`);
+        const bits = sample.explain.split(/[.!?]/).filter((part) => part.trim().length > 8);
+        if (bits.length < 2) push(`${meta.id} ví dụ ${index + 1}: giải thích quá ngắn`);
       });
+      if (problem.samples.length === 2 && norm(problem.samples[0]!.output) === norm(problem.samples[1]!.output)) {
+        push(`${meta.id}: hai ví dụ cùng đáp án`);
+      }
+      const limitLine = problem.constraints.join(" ");
+      if (!limitLine.includes("40%") || !limitLine.includes("60%")) push(`${meta.id}: giới hạn chưa tách 40/60`);
+      if (limitLine.includes("Số chính của test không vượt quá")) push(`${meta.id}: còn câu giới hạn chung`);
       problem.subtasks.forEach((sub, index) => {
         const cap = bands[index]?.cap ?? primaryMax(meta.mold.shape);
         sub.tests.forEach((test, testIndex) => checkOne(test.input, test.output, cap, `${sub.label}.${testIndex + 1}`));

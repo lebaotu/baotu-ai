@@ -130,7 +130,7 @@ export function primaryMax(shape: Shape): number {
       return shape.nMax;
     case "hm":
     case "hmk":
-      return 23;
+      return shape.k === "hm" ? 59 : 300;
     case "dates":
       return 12;
     case "iv":
@@ -153,17 +153,67 @@ export function primaryMax(shape: Shape): number {
 }
 
 export function bandsFor(diff: Diff, max: number): { pct: number; cap: number }[] {
-  const small = max <= 30 ? max : 30;
-  if (diff === "nc") {
-    return [
-      { pct: 40, cap: small },
-      { pct: 60, cap: max },
-    ];
+  const top = Math.max(1, Math.floor(max));
+  let small = Math.min(30, top);
+  if (small >= top) {
+    small = top >= 10 ? top - 4 : Math.max(1, top - 1);
   }
+  if (small >= top) small = Math.max(1, top - 1);
+  if (small < 1) small = 1;
   return [
     { pct: 40, cap: small },
-    { pct: 60, cap: max },
+    { pct: 60, cap: top },
   ];
+}
+
+export function bandPhrase(shape: Shape, cap: number): string {
+  const capN = Math.max(1, Math.floor(cap));
+  const hi = (max: number) => fmtInt(Math.min(max, capN));
+  switch (shape.k) {
+    case "n":
+      return `n từ ${fmtInt(shape.min)} đến ${hi(shape.max)}`;
+    case "ab":
+    case "abc":
+    case "four":
+      return `mỗi số từ ${fmtInt(shape.min)} đến ${hi(shape.max)}`;
+    case "arr":
+      return `số phần tử từ ${fmtInt(shape.nMin)} đến ${hi(shape.nMax)}, mỗi phần tử từ ${fmtInt(shape.vMin)} đến ${fmtInt(shape.vMax)}`;
+    case "arrk":
+      return `n từ ${fmtInt(shape.nMin)} đến ${hi(shape.nMax)}`;
+    case "str":
+    case "chstr":
+      return `độ dài xâu từ ${fmtInt(shape.min)} đến ${hi(shape.max)}`;
+    case "kstr":
+      return `xâu dài từ ${fmtInt(shape.sMin)} đến ${hi(shape.sMax)}`;
+    case "letter":
+      return `câu dài từ ${fmtInt(shape.sMin)} đến ${hi(shape.sMax)}`;
+    case "grid":
+      return `mỗi chiều từ ${fmtInt(shape.min)} đến ${hi(shape.max)}`;
+    case "mat":
+      return `số dòng và số cột từ ${fmtInt(shape.nMin)} đến ${hi(shape.nMax)}`;
+    case "hm":
+      return `giờ từ 0 đến 23 và phút từ 0 đến ${Math.min(59, capN)}`;
+    case "hmk":
+      return `giờ từ 0 đến 23, phút từ 0 đến 59, số phút cộng thêm từ 0 đến ${Math.min(300, capN)}`;
+    case "dates":
+      return `tháng từ 1 đến ${Math.min(12, capN)}, ngày hợp lệ trong năm không nhuận`;
+    case "iv":
+      return `số đoạn từ ${fmtInt(shape.nMin)} đến ${hi(shape.nMax)}`;
+    case "cook":
+      return `mỗi dãy có từ 1 đến ${hi(shape.nMax)} số`;
+    case "arrlr":
+      return `n từ 1 đến ${hi(shape.nMax)}`;
+    case "lr":
+      return `R từ 1 đến ${hi(shape.max)}`;
+    case "big":
+      return `số có từ 1 đến ${Math.min(shape.digits, capN)} chữ số`;
+    case "acn":
+      return `n từ 1 đến ${hi(shape.max)}, với a và c từ 2 đến 9`;
+    case "nmx":
+      return `n và m từ ${fmtInt(shape.min)} đến ${hi(shape.max)}`;
+    default:
+      return `miền dữ liệu thu hẹp theo mức ${fmtInt(capN)}`;
+  }
 }
 
 export function makeInput(shape: Shape, rng: Rng, cap: number): string {
@@ -237,14 +287,19 @@ export function makeInput(shape: Shape, rng: Rng, cap: number): string {
       );
       return `${n} ${m}\n${rows.join("\n")}\n`;
     }
-    case "hm":
-      return `${rng.int(0, 23)} ${rng.int(0, 59)}\n`;
-    case "hmk":
-      return `${rng.int(0, 23)} ${rng.int(0, 59)} ${rng.int(0, 300)}\n`;
+    case "hm": {
+      const mmax = Math.min(59, Math.max(0, cap));
+      return `${rng.int(0, 23)} ${rng.int(0, mmax)}\n`;
+    }
+    case "hmk": {
+      const kmax = Math.min(300, Math.max(0, cap));
+      return `${rng.int(0, 23)} ${rng.int(0, 59)} ${rng.int(0, kmax)}\n`;
+    }
     case "dates": {
-      const m1 = rng.int(1, 12);
+      const mcap = Math.min(12, Math.max(1, cap));
+      const m1 = rng.int(1, mcap);
       const d1 = rng.int(1, MD[m1]!);
-      let m2 = rng.int(m1, 12);
+      let m2 = rng.int(m1, mcap);
       let d2 = rng.int(1, MD[m2]!);
       if (m2 === m1 && d2 < d1) d2 = d1;
       return `${d1} ${m1} ${d2} ${m2}\n`;
@@ -384,15 +439,16 @@ export function inRange(shape: Shape, input: string, cap: number): boolean {
       }
       case "hm": {
         const [h, m] = raw.split(/\s+/).map(Number);
-        return h! >= 0 && h! <= 23 && m! >= 0 && m! <= 59;
+        return h! >= 0 && h! <= 23 && m! >= 0 && m! <= Math.min(59, cap);
       }
       case "hmk": {
         const [h, m, k] = raw.split(/\s+/).map(Number);
-        return h! >= 0 && h! <= 23 && m! >= 0 && m! <= 59 && k! >= 0 && k! <= 300;
+        return h! >= 0 && h! <= 23 && m! >= 0 && m! <= 59 && k! >= 0 && k! <= Math.min(300, cap);
       }
       case "dates": {
         const [d1, m1, d2, m2] = raw.split(/\s+/).map(Number);
-        if (m1! < 1 || m1! > 12 || m2! < 1 || m2! > 12) return false;
+        const mcap = Math.min(12, Math.max(1, cap));
+        if (m1! < 1 || m1! > mcap || m2! < 1 || m2! > mcap) return false;
         if (d1! < 1 || d1! > MD[m1!]! || d2! < 1 || d2! > MD[m2!]!) return false;
         return dayOfYear(d2!, m2!) >= dayOfYear(d1!, m1!);
       }
