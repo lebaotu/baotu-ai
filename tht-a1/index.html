@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soạn đề Tin học trẻ Bảng A1 – Cấp Tiểu học</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+</head>
+<body>
+  <header>
+    <div class="container header-content">
+      <img src="logo.jpg" alt="Logo Trường Tiểu học Huỳnh Ngọc Huệ" class="logo" onerror="this.style.display='none'">
+      <div>
+        <h1>Soạn đề Tin học trẻ Bảng A1</h1>
+        <p class="subtitle">Cấp Tiểu học • Trường Tiểu học Huỳnh Ngọc Huệ • Lê Bảo Tú</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="create-section" class="card">
+      <h2>1. Tạo đề mới</h2>
+      <div class="controls">
+        <label>Mức độ:
+          <select id="difficulty">
+            <option value="de">Dễ</option>
+            <option value="tb" selected>Trung bình</option>
+            <option value="nc">Nâng cao</option>
+          </select>
+        </label>
+        <button id="btn-generate" class="btn-primary">Tạo đề mới</button>
+        <button id="btn-load-sample" class="btn-secondary">Tải đề mẫu</button>
+      </div>
+      <div id="exam-info" class="hidden">
+        <p><strong>Đề gồm 4 bài</strong>, tổng <strong>10 điểm</strong>. Thời gian làm bài: 90–100 phút. Mỗi bài có subtest với tỷ lệ điểm và giới hạn dữ liệu.</p>
+      </div>
+    </section>
+
+    <section id="problems-section" class="hidden"></section>
+
+    <section id="grading-section" class="card hidden">
+      <h2>Chấm điểm toàn đề</h2>
+      <button id="btn-grade-all" class="btn-primary">Chấm full test</button>
+      <div id="total-score" class="result"></div>
+    </section>
+
+    <section id="export-section" class="card hidden">
+      <h2>Xuất đề & Bộ test</h2>
+      <button id="btn-export-pdf" class="btn-secondary">Xuất PDF (In)</button>
+      <button id="btn-export-html" class="btn-secondary">Tải đề dạng HTML</button>
+      <button id="btn-download-tests" class="btn-secondary">Tải bộ test (JSON)</button>
+      <p class="note">Xuất Word: copy nội dung đề hoặc dùng In → Save as PDF rồi chuyển. Logo trường: đặt file <code>logo.jpg</code> cùng thư mục.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Ứng dụng hỗ trợ soạn và chấm đề Tin học trẻ Bảng A1 • Chạy hoàn toàn trên trình duyệt (Pyodide) • Trường Tiểu học Huỳnh Ngọc Huệ</p>
+  </footer>
+
+  <script src="problems.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
